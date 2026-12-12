@@ -1,0 +1,20 @@
+[
+  {
+    "sender_name": "Meera",
+    "sender_email": "meera.json@example.com",
+    "subject": "Double deduction on order ORD77889",
+    "body": "Hello, I am Meera. My payment was deducted twice for order ORD77889. Please refund the duplicate charge."
+  },
+  {
+    "sender_name": "Meera",
+    "sender_email": "meera.json@example.com",
+    "subject": "Checking in on duplicate charge",
+    "body": "Following up on my double payment complaint for ORD77889."
+  },
+  {
+    "sender_name": "Arvind",
+    "sender_email": "arvind.json@example.com",
+    "subject": "Login Crash",
+    "body": "Application crashes whenever I log in using Chrome on Windows. Account ACC90211."
+  }
+]

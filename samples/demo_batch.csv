@@ -1,0 +1,7 @@
+sender_name,sender_email,subject,body,received_at
+Rahul,rahul.judge@example.com,Refund Request,"Hello, I am Rahul. My order ID is ORD12345. My payment was deducted but my order was cancelled. Please process a refund.",
+Rahul,rahul.judge@example.com,Following Up,"I am still waiting for my refund.",
+Rahul,rahul.judge@example.com,Urgent Help,"Please resolve my previous complaint.",
+Ananya,ananya.test@example.com,Website Outage,"Your entire website is down with 502 error across our workspace. Account ACC40012.",
+Kiran,kiran.test@example.com,Working Hours,"What are your office timings and working hours?",
+Promo Bot,deals@win-prize-fast.biz,Congratulations!,"Congratulations! You won a free prize. Click here to claim your cash lottery bonus!",
