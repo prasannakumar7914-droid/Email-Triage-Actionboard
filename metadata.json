@@ -1,0 +1,6 @@
+{
+  "name": "Smart Email Triage & Action Board",
+  "description": "Intelligent customer support email triage, NLP classification, context-aware threading, duplicate prevention, SLA monitoring, and action board platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

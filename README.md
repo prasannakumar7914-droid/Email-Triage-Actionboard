@@ -1,131 +1,110 @@
-# Smart Email Triage & Action Board System (TriagePulse AI)
+# Smart Email Triage & Action Board System
 
-An end-to-end customer support operations platform that ingests incoming emails, classifies intent with a hybrid NLP engine, detects sentiment and urgency, extracts structured customer metadata, prevents duplicate tickets using context-aware threading, enforces configurable SLA deadlines with automatic escalation, generates safe editable reply drafts, and visualizes live metrics in a React + FastAPI + SQLite dashboard.
+An end-to-end full-stack customer support triage platform built for **HackIgnite 1.0 — Problem Statement PS01**. It ingests raw customer support emails (pasted text, bulk CSV/JSON upload, or a one-click 55-email synthetic inbox), runs a 100% local, explainable NLP pipeline, prevents duplicate tickets through context-aware threading, enforces real-timestamp SLA deadlines with auto-escalation, generates grounded editable reply drafts, and manages ticket resolution on an interactive action board.
+
+No paid external APIs or API keys are required.
 
 ---
 
 ## Key Features
 
-1. **Multi-Channel Email Ingestion**
-   - **Paste Email Form:** Single-email ingestion with instant NLP triage preview.
-   - **Bulk CSV / JSON Upload:** Validated batch processing with counts for detected, processed, duplicates prevented, and failed rows. Ready-to-use files are included in `samples/demo_batch.csv` and `samples/demo_batch.json`.
-   - **One-Click Load Sample Inbox:** Idempotently loads 54 realistic synthetic customer-support emails spanning bug reports, refund requests, general inquiries, spam, positive/negative/neutral sentiment, multi-email follow-up sequences, and SLA breach scenarios.
-
+1. **Multi-Channel Email Ingestion (`Inbox`)**
+   - **Paste Email**: Structured form with one-click demo presets for live judge walkthroughs.
+   - **Bulk CSV / JSON Upload**: RFC-4180 CSV & JSON parser with row-level validation, downloadable templates, and detected/processed/duplicate/failed summaries.
+   - **One-Click Load Sample Inbox**: Idempotent loader for 55 realistic synthetic customer emails (bugs, refunds, inquiries, spam, multi-message follow-up sequences, unrelated same-sender complaints, and historical timestamps).
 2. **Hybrid Email Classification Engine**
-   - Classifies emails into `BUG REPORT`, `REFUND REQUEST`, `GENERAL INQUIRY`, or `SPAM`.
-   - Combines a **Scikit-learn TF-IDF + Logistic Regression** classifier with **weighted domain keyword rules**, producing calibrated confidence scores, reasoning tags, and detected keywords.
-   - Flags low-confidence or ambiguous emails for manual review and supports operator category overrides.
-
-3. **Sentiment & Independent Urgency Scoring**
-   - Lexicon + negation + intensifier sentiment analyzer (`Positive`, `Negative`, `Neutral`).
-   - Transparent 0–100 priority scoring across `CRITICAL`, `HIGH`, `MEDIUM`, and `LOW` urgency tiers without conflating negative sentiment with critical outages.
-
-4. **Regex & Rule-Based Information Extraction**
-   - Extracts Customer Name, Sender Email, Order ID (`ORD...`), Account ID (`ACC...`), Issue Summary, and Requested Action.
-   - Missing fields strictly default to `"Not Provided"` — never fabricated.
-
+   - Classifies emails into `BUG REPORT`, `REFUND REQUEST`, `GENERAL INQUIRY`, and `SPAM`.
+   - Combines **TF-IDF Cosine Centroid similarity**, **Laplace-smoothed Multinomial Naive Bayes**, and **contextual rule signals**.
+   - Surfaces calibrated confidence scores, transparent reasoning tags, detected keywords, low-confidence manual review flags, and manual operator overrides.
+3. **Sentiment Analysis & Transparent Urgency Scoring**
+   - Negation- and intensifier-aware sentiment detection (`Positive`, `Negative`, `Neutral`) decoupled from urgency severity.
+   - Four-level urgency scoring (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`) with numeric priority scores (1–100) and plain-English urgency rationale.
+4. **Structured Information Extraction**
+   - Regex and extractive sentence ranking for Customer Name, Sender Email, Order ID, Account ID, Issue Summary, Requested Action, and Timestamp. Returns `"Not Provided"` when absent—never fabricates data.
 5. **Context-Aware Email Threading & Duplicate Ticket Prevention**
-   - Matches follow-up emails (even with different subjects like `"Following Up"` or `"Urgent Help"`) using sender email, Order ID conflict guards, TF-IDF cosine similarity, and follow-up cue detection.
-   - Merges follow-ups into existing open tickets, increments duplicate-prevention counters, and recalculates urgency while avoiding false merges of unrelated issues from the same sender.
-   - Uncertain matches are kept separate and flagged for manual review.
-
+   - Matches follow-up emails across differently worded subjects (`"Refund Request"` → `"Following Up"` → `"Urgent Help"`) using Order/Account ID matching, TF-IDF Cosine Similarity over full thread history, and follow-up discourse cues.
+   - Protects against false merges when the same customer submits two unrelated issues.
+   - Routes borderline similarity scores to a dedicated **Manual Review Queue**.
 6. **SLA Management & Auto-Escalation Engine**
-   - Configurable rules (defaults: Critical Bug = 4h, Standard Bug = 12h, Refund Request = 24h, General Inquiry = 48h).
-   - Live countdown timers calculated from persisted UTC timestamps in SQLite (accurate across page refreshes).
-   - Visual status indicators: Green (`Within SLA`), Yellow (`Approaching Deadline` at 80%), Red (`Overdue`), plus automatic priority escalation when deadlines pass.
-
-7. **Interactive Action Board & Safe Reply Drafts**
-   - Kanban Action Board (`NEW`, `DRAFT READY`, `TICKET CREATED`, `RESOLVED`) and sortable table view.
-   - Contextual editable reply drafts with strict guardrails (never invents order status or commits unauthorized refunds).
-
----
-
-## Technology Stack
-
-- **Frontend:** React 18, Vite, Tailwind CSS, Lucide React, Recharts
-- **Backend:** Python, FastAPI, Pydantic, Uvicorn
-- **Database:** SQLite with SQLAlchemy ORM (`emails`, `tickets`, `email_threads`, `ticket_history`, `sla_configurations`, `reply_drafts`, `application_settings`)
-- **AI / NLP:** Scikit-learn (`TfidfVectorizer`, `LogisticRegression`, `cosine_similarity`), regex extraction, rule-based sentiment & urgency scoring, Pandas for CSV ingestion
+   - Configurable SLA policies (default: Critical Bug `4h`, Standard Bug `12h`, Refund Request `24h`, General Inquiry `48h`, Spam `72h`).
+   - Real server-anchored UTC timestamp calculations persisted in SQLite (survives browser refreshes).
+   - Visual status indicators (`Within SLA` green, `Approaching Deadline` yellow at 80%+, `Overdue` red) with automatic priority escalation and audit logging.
+7. **Interactive Action Board & Grounded Reply Drafts**
+   - Manage tickets across `NEW`, `DRAFT READY`, `TICKET CREATED`, and `RESOLVED` via Kanban Board or Table View.
+   - Context-aware editable reply drafts grounded in the full conversation thread without fabricating order statuses or unauthorized refund commitments.
+8. **Live Analytics & Cross-Customer Issue Clustering**
+   - Real-time Recharts dashboards computed directly from SQLite, plus TF-IDF cross-customer clustering to highlight recurring bugs and emerging outages.
 
 ---
 
-## Project Structure
+## Architecture & Tech Stack
 
-```text
-HACKIGNITE/
-├── backend/
-│   ├── app/
-│   │   ├── api/routes.py               # REST API endpoints
-│   │   ├── nlp/
-│   │   │   ├── preprocessor.py         # Text cleaning & tokenization
-│   │   │   ├── classifier.py           # Hybrid TF-IDF + Rule classifier
-│   │   │   ├── sentiment.py            # Negation-aware sentiment engine
-│   │   │   ├── urgency.py              # Transparent priority scoring
-│   │   │   ├── extractor.py            # Regex structured entity extraction
-│   │   │   └── threading_engine.py     # Cosine similarity & duplicate guard
-│   │   ├── services/
-│   │   │   ├── sla_engine.py           # SLA rules & auto-escalation
-│   │   │   ├── reply_generator.py      # Guardrailed contextual reply drafts
-│   │   │   └── triage_pipeline.py      # End-to-end orchestration pipeline
-│   │   ├── database.py                 # SQLite engine & session
-│   │   ├── models.py                   # Normalized SQLAlchemy models
-│   │   ├── schemas.py                  # Pydantic request/response schemas
-│   │   ├── sample_data.py              # 54-email synthetic dataset
-│   │   └── main.py                     # FastAPI entry point
-│   ├── tests/test_triage_system.py     # Pytest suite (NLP, SLA, APIs)
-│   └── requirements.txt
-├── frontend/
-│   ├── src/
-│   │   ├── api/client.js               # Backend API client
-│   │   ├── components/                 # Sidebar, Topbar, Badges, TicketDrawer
-│   │   ├── pages/                      # Dashboard, Inbox, Priority Queue, etc.
-│   │   └── utils/formatters.js         # Date & live SLA countdown helpers
-│   ├── package.json
-│   └── vite.config.js
-└── samples/
-    ├── demo_batch.csv
-    └── demo_batch.json
-```
+- **Frontend**: React 19, Vite, TypeScript, Tailwind CSS v4, Lucide React, Recharts
+- **Backend**: Node.js (v22+), Express REST API, Zod validation
+- **Database**: Normalized 7-table SQLite database (`data/triage.db` via Node's native `node:sqlite`)
+  - Tables: `tickets`, `email_threads`, `emails`, `ticket_history`, `sla_configurations`, `reply_drafts`, `application_settings`
+- **Local NLP Modules** (`server/nlp/`):
+  - `textUtils.ts` — Cleaning, stop-word filtering, stemming, n-grams, TF-IDF, Cosine Similarity
+  - `classifier.ts` — Hybrid TF-IDF + Naive Bayes + Rule classifier
+  - `sentiment.ts` — Lexicon + negation + intensifier sentiment analyzer
+  - `urgency.ts` — Transparent priority scorer & escalation rules
+  - `extractor.ts` — Regex & sentence-ranking entity extraction
+  - `threading.ts` — Context-aware follow-up thread linker & duplicate suppressor
+  - `slaEngine.ts` — Server-side UTC SLA calculator, routing queue selector, auto-escalator
+  - `replyGenerator.ts` — Grounded, safety-checked customer reply drafter
+
+---
+
+## REST API Endpoints
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `POST` | `/api/emails/process` | Ingest and triage a single email |
+| `POST` | `/api/emails/upload` | Bulk upload CSV or JSON emails |
+| `POST` | `/api/emails/load-samples` | Idempotently load 55 synthetic sample emails |
+| `GET` | `/api/emails` | List processed emails with filters |
+| `GET` | `/api/tickets` | List tickets with live SLA status, filters, and priority sort |
+| `GET` | `/api/tickets/:ticketId` | Full ticket detail, email thread, audit history, and reply draft |
+| `PUT` | `/api/tickets/:ticketId` | Manually edit metadata or override category/urgency |
+| `PATCH` | `/api/tickets/:ticketId/status` | Transition ticket across Action Board states |
+| `POST` | `/api/tickets/:ticketId/generate-reply` | Regenerate or save edited customer reply draft |
+| `POST` | `/api/tickets/:ticketId/merge-email` | Approve merging a manual-review email into a ticket |
+| `POST` | `/api/tickets/:ticketId/simulate-sla-breach` | Demonstrate instant SLA breach & auto-escalation |
+| `GET` | `/api/threads` | Unified email threads and Manual Review queue |
+| `GET` | `/api/dashboard/stats` | Live dashboard metrics, charts, activity feed, and priority queue |
+| `GET` | `/api/analytics` | Resolution stats, SLA breach %, duplicate rate, and issue clusters |
+| `GET` | `/api/sla` | Live SLA monitoring summary, ticket clocks, and escalation log |
+| `PUT` | `/api/sla/configuration` | Update SLA hours/thresholds and recalculate open tickets |
+| `GET`/`PUT` | `/api/settings` | Configure similarity thresholds and routing rules |
+| `POST` | `/api/system/reset` | Clear transactional tables for a clean demonstration |
 
 ---
 
 ## Running Locally
 
-### 1. Start the Backend (FastAPI + SQLite)
-
-```powershell
-cd backend
-python -m venv venv
-.\venv\Scripts\python.exe -m pip install -r requirements.txt
-.\venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-API documentation is available at `http://127.0.0.1:8000/docs`.
-
-### 2. Start the Frontend (React + Vite)
-
-Open a second terminal:
-
-```powershell
-cd frontend
+```bash
+# 1. Install dependencies
 npm install
+
+# 2. Run automated 15-scenario test suite
+npx tsx tests/triage.test.ts
+
+# 3. Start full-stack development server (Express + Vite on port 3000)
 npm run dev
-```
 
-Open `http://localhost:5173` in your browser.
-
-### 3. Run Automated Tests
-
-```powershell
-backend\venv\Scripts\python.exe -m pytest backend\tests\test_triage_system.py -v
+# 4. Build and run production server
+npm run build
+NODE_ENV=production npm start
 ```
 
 ---
 
-## Hackathon Judge Demo Walkthrough
+## Hackathon Judge Demonstration Walkthrough
 
-1. Open the app and click **LOAD SAMPLE INBOX** to populate 54 realistic emails, multi-email threads, and live SLA breaches.
-2. Navigate to **Inbox**, click **Demo 1: Refund** and **PROCESS EMAIL** — watch it extract `Rahul`, `ORD12345`, detect `Negative` sentiment, classify as `REFUND REQUEST`, create a ticket, and start a 24h SLA timer.
-3. Click **Demo 2: Follow-up** (`Following Up: I am still waiting for my refund.`) and **Demo 3: Generic Follow-up** (`Urgent Help: Please resolve my previous complaint.`) — watch the system detect the existing conversation and merge both into the original ticket without creating duplicates.
-4. Open **SLA Monitoring** to inspect live Green/Yellow/Red countdowns and auto-escalated overdue tickets.
-5. Open any ticket on the **All Tickets** Kanban board, customize its AI reply draft, save changes, and mark it **RESOLVED**.
+1. Open **Dashboard** and click **Load Sample Inbox** (or start clean via **Settings → Reset Database**).
+2. Navigate to **Inbox → Paste Email** and use the **Quick Demo Sequence** buttons:
+   - Click **1. Refund Complaint (New)** → **Process Email**: creates a new `REFUND REQUEST` ticket, extracts `ORD98765`, detects Negative sentiment, assigns High urgency and 24h SLA, and generates a grounded reply draft.
+   - Click **2. Follow-Up ("Following Up")** → **Process Email**: detects the existing open refund issue despite the generic subject, merges into the same ticket, increments the duplicate prevention counter, and escalates priority.
+   - Click **3. Follow-Up ("Urgent Help")** → **Process Email**: merges the third differently worded message into the same thread without creating a duplicate ticket.
+   - Click **4. Unrelated Bug (Same Sender)** → **Process Email**: verifies that an unrelated technical bug from the exact same sender creates a separate `BUG REPORT` ticket rather than falsely merging.
+3. Click **Inspect Ticket & Draft** to view the unified 3-email conversation thread, edit/save the grounded reply draft, click **Simulate SLA Breach** to watch live overdue auto-escalation, and transition the ticket to **RESOLVED**.
