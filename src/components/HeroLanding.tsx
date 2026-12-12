@@ -185,7 +185,7 @@ export function HeroLanding({ onExploreWorkspace, onDataChanged }: HeroLandingPr
                 setError(null);
                 setTriageOpen(true);
               }}
-              className="inline-flex items-center gap-2 bg-white text-black px-5 py-2 rounded-lg text-sm font-medium hover:bg-gray-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 bg-white text-black px-3.5 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-medium hover:bg-gray-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <MailPlus className="w-4 h-4" />
               Triage Email

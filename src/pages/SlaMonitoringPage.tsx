@@ -1,5 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
   AlertTriangle,
   CheckCircle2,
   Clock,
@@ -13,8 +23,9 @@ import {
   formatShortDateTime,
   formatSlaCountdown,
   slaTextColor,
-  urgencyTextColor,
 } from '../lib/api.ts';
+import { useTheme } from '../context/ThemeContext.tsx';
+import { PriorityBadge, SlaBadge } from '../components/Badges.tsx';
 
 interface SlaMonitoringPageProps {
   refreshTick?: number;
@@ -27,6 +38,7 @@ export function SlaMonitoringPage({
   onOpenTicket,
   onDataChanged,
 }: SlaMonitoringPageProps) {
+  const { chartColors } = useTheme();
   const [summary, setSummary] = useState({
     withinSla: 0,
     approachingDeadline: 0,
@@ -78,7 +90,7 @@ export function SlaMonitoringPage({
   const handleSimulateBreach = async (
     ticketId: number,
     ticketCode: string,
-    mode: 'overdue' | 'approaching' = 'overdue'
+    mode: 'overdue' | 'approaching' = 'overdue',
   ) => {
     setSimulatingId(ticketId);
     try {
@@ -88,7 +100,7 @@ export function SlaMonitoringPage({
       setToast(
         mode === 'approaching'
           ? `${ticketCode} crossed 80%+ SLA elapsed threshold and was auto-escalated before breach.`
-          : `${ticketCode} exceeded SLA deadline and was auto-escalated.`
+          : `${ticketCode} exceeded SLA deadline and was auto-escalated.`,
       );
       window.setTimeout(() => setToast(null), 4000);
     } finally {
@@ -102,22 +114,29 @@ export function SlaMonitoringPage({
     return t.slaStatus === statusFilter;
   });
 
+  const slaChartData = [
+    { name: 'Within SLA', count: summary.withinSla, color: '#22c55e' },
+    { name: 'Approaching', count: summary.approachingDeadline, color: '#f97316' },
+    { name: 'Overdue', count: summary.overdue, color: '#ef4444' },
+    { name: 'Resolved', count: summary.resolved, color: '#64748b' },
+  ];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-medium tracking-tight text-white">
+          <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
             SLA Monitoring &amp; Automatic Escalation
           </h2>
-          <p className="text-sm text-gray-300 mt-0.5">
-            Real server-timestamp deadline tracking (survives browser refreshes) with 80% warning
-            alerts and automatic overdue escalation.
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Real server-timestamp deadline tracking with 80% warning alerts and automatic overdue
+            escalation.
           </p>
         </div>
         <button
           type="button"
           onClick={loadSla}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white liquid-glass border border-white/20 rounded-lg hover:bg-white hover:text-black transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           Recalculate SLA Now
@@ -125,80 +144,154 @@ export function SlaMonitoringPage({
       </div>
 
       {toast && (
-        <div className="p-3 bg-red-950/50 border border-red-500/30 rounded-lg text-xs font-medium text-red-200 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+        <div className="p-3 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-xl text-xs font-medium text-red-800 dark:text-red-300 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
           <span>{toast}</span>
         </div>
       )}
 
       {/* Visual Status Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="bg-zinc-950 border border-white/15 rounded-xl p-4">
-          <div className="text-xs font-medium text-emerald-400">Within SLA (Green)</div>
-          <div className="text-2xl font-mono font-semibold text-emerald-400 mt-1 tabular-nums">
+        <div className="tp-card p-4">
+          <div className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+            Within SLA
+          </div>
+          <div className="text-2xl font-mono font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
             {summary.withinSla}
           </div>
-          <div className="text-xs text-gray-400 mt-0.5">Healthy remaining window</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Healthy remaining window
+          </div>
         </div>
-        <div className="bg-zinc-950 border border-white/15 rounded-xl p-4">
-          <div className="text-xs font-medium text-amber-400">Approaching Deadline (Yellow)</div>
-          <div className="text-2xl font-mono font-semibold text-amber-400 mt-1 tabular-nums">
+        <div className="tp-card p-4">
+          <div className="text-xs font-medium text-orange-600 dark:text-orange-400">
+            Approaching Deadline
+          </div>
+          <div className="text-2xl font-mono font-bold text-orange-600 dark:text-orange-400 mt-1 tabular-nums">
             {summary.approachingDeadline}
           </div>
-          <div className="text-xs text-gray-400 mt-0.5">80%+ SLA duration elapsed</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            80%+ SLA duration elapsed
+          </div>
         </div>
-        <div className="bg-zinc-950 border border-white/15 rounded-xl p-4">
-          <div className="text-xs font-medium text-red-400">Overdue (Red)</div>
-          <div className="text-2xl font-mono font-semibold text-red-400 mt-1 tabular-nums">
+        <div className="tp-card p-4">
+          <div className="text-xs font-medium text-red-600 dark:text-red-400">Overdue</div>
+          <div className="text-2xl font-mono font-bold text-red-600 dark:text-red-400 mt-1 tabular-nums">
             {summary.overdue}
           </div>
-          <div className="text-xs text-gray-400 mt-0.5">Deadline exceeded</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Deadline exceeded</div>
         </div>
-        <div className="bg-zinc-950 border border-white/15 rounded-xl p-4">
-          <div className="text-xs font-medium text-gray-300">Auto-Escalated</div>
-          <div className="text-2xl font-mono font-semibold text-white mt-1 tabular-nums">
+        <div className="tp-card p-4">
+          <div className="text-xs font-medium text-blue-600 dark:text-blue-400">Auto-Escalated</div>
+          <div className="text-2xl font-mono font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
             {summary.escalatedTotal}
           </div>
-          <div className="text-xs text-gray-400 mt-0.5">Priority automatically raised</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Priority automatically raised
+          </div>
         </div>
-        <div className="bg-zinc-950 border border-white/15 rounded-xl p-4">
-          <div className="text-xs font-medium text-gray-400">Resolved</div>
-          <div className="text-2xl font-mono font-semibold text-gray-300 mt-1 tabular-nums">
+        <div className="tp-card p-4">
+          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Resolved</div>
+          <div className="text-2xl font-mono font-bold text-slate-700 dark:text-slate-300 mt-1 tabular-nums">
             {summary.resolved}
           </div>
-          <div className="text-xs text-gray-400 mt-0.5">SLA clocks stopped</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            SLA clocks stopped
+          </div>
         </div>
       </div>
 
-      {/* Active SLA Policies Reference Strip */}
-      <div className="bg-zinc-950 border border-white/15 rounded-xl p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h3 className="text-xs font-medium text-white">Active SLA Target Policies</h3>
-          <span className="text-xs text-gray-400">Configurable in Settings</span>
+      {/* SLA Health Chart + Active SLA Policies */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-5 tp-card p-5">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            SLA Compliance Snapshot
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 mb-3">
+            Live ticket counts across SLA states
+          </p>
+          <div className="h-44">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={slaChartData}
+                layout="vertical"
+                margin={{ top: 4, right: 16, left: 8, bottom: 0 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke={chartColors.grid}
+                  horizontal={false}
+                />
+                <XAxis
+                  type="number"
+                  allowDecimals={false}
+                  tick={{ fontSize: 11, fill: chartColors.axisTick }}
+                  axisLine={{ stroke: chartColors.grid }}
+                  tickLine={false}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  width={84}
+                  tick={{ fontSize: 11, fill: chartColors.axisLabel }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  contentStyle={chartColors.tooltipStyle}
+                  itemStyle={chartColors.tooltipItemStyle}
+                  labelStyle={chartColors.tooltipLabelStyle}
+                />
+                <Bar dataKey="count" name="Tickets" radius={[0, 6, 6, 0]} maxBarSize={24}>
+                  {slaChartData.map((entry) => (
+                    <Cell key={entry.name} fill={entry.color} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs">
-          {configs.map((c) => (
-            <div key={c.ruleKey} className="bg-black border border-white/15 rounded-lg p-3">
-              <div className="font-medium text-white truncate">{c.label}</div>
-              <div className="font-mono text-base font-semibold text-white mt-1 tabular-nums">
-                {c.durationHours}h
-              </div>
-              <div className="text-[11px] text-gray-400 mt-0.5 tabular-nums">
-                Warn at {c.warningThresholdPct}% · {c.autoEscalate ? 'Auto-escalate' : 'Manual'}
-              </div>
+
+        <div className="lg:col-span-7 tp-card p-5 flex flex-col justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Active SLA Target Policies
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Configurable per category and urgency in Settings
+              </p>
             </div>
-          ))}
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+            {configs.map((c) => (
+              <div
+                key={c.ruleKey}
+                className="bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-xl p-3"
+              >
+                <div className="font-medium text-slate-800 dark:text-slate-200 truncate">
+                  {c.label}
+                </div>
+                <div className="font-mono text-lg font-bold text-blue-600 dark:text-blue-400 mt-1 tabular-nums">
+                  {c.durationHours}h
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                  Warn at {c.warningThresholdPct}% · {c.autoEscalate ? 'Auto-escalate' : 'Manual'}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Live SLA Countdown Table */}
-      <section className="bg-zinc-950 border border-white/15 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-white/15 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-medium text-white flex items-center gap-2">
-            <Clock className="w-4 h-4 text-gray-400" />
+      <section className="tp-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+            <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             Live Ticket SLA Clocks ({filteredTickets.length})
           </h3>
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-white/5 border border-white/15 rounded-lg">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100/80 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl">
             {[
               { id: 'OPEN', label: 'All Open' },
               { id: 'Overdue', label: 'Overdue' },
@@ -210,10 +303,10 @@ export function SlaMonitoringPage({
                 key={tab.id}
                 type="button"
                 onClick={() => setStatusFilter(tab.id)}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                   statusFilter === tab.id
-                    ? 'bg-white text-black'
-                    : 'text-gray-300 hover:text-white'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -225,7 +318,7 @@ export function SlaMonitoringPage({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-white/10 bg-white/[0.02] text-xs font-medium text-gray-400">
+              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50 text-xs font-medium text-slate-500 dark:text-slate-400">
                 <th className="py-2.5 px-4">Ticket</th>
                 <th className="py-2.5 px-3">Customer &amp; Subject</th>
                 <th className="py-2.5 px-3">Policy / Urgency</th>
@@ -234,29 +327,38 @@ export function SlaMonitoringPage({
                 <th className="py-2.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/10 text-xs">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-gray-400">
+                  <td
+                    colSpan={6}
+                    className="py-10 text-center text-slate-500 dark:text-slate-400"
+                  >
                     Evaluating SLA deadlines...
                   </td>
                 </tr>
               ) : filteredTickets.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-gray-400">
+                  <td
+                    colSpan={6}
+                    className="py-10 text-center text-slate-500 dark:text-slate-400"
+                  >
                     No tickets in this SLA state.
                   </td>
                 </tr>
               ) : (
                 filteredTickets.map((t) => (
-                  <tr key={t.id} className="hover:bg-white/5 transition-colors">
+                  <tr
+                    key={t.id}
+                    className="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+                  >
                     <td
-                      className="py-3 px-4 font-mono font-semibold text-white whitespace-nowrap cursor-pointer"
+                      className="py-3 px-4 font-mono font-semibold text-blue-600 dark:text-blue-400 whitespace-nowrap cursor-pointer"
                       onClick={() => onOpenTicket(t.id)}
                     >
                       {t.ticketCode}
                       {t.isEscalated && (
-                        <div className="text-[11px] font-sans text-red-400 font-semibold">
+                        <div className="text-[11px] font-sans text-red-600 dark:text-red-400 font-semibold">
                           Escalated
                         </div>
                       )}
@@ -265,32 +367,36 @@ export function SlaMonitoringPage({
                       className="py-3 px-3 max-w-xs cursor-pointer"
                       onClick={() => onOpenTicket(t.id)}
                     >
-                      <div className="font-medium text-white truncate">{t.subject}</div>
-                      <div className="text-gray-400 truncate mt-0.5">
+                      <div className="font-medium text-slate-900 dark:text-slate-100 truncate">
+                        {t.subject}
+                      </div>
+                      <div className="text-slate-500 dark:text-slate-400 truncate mt-0.5">
                         {t.customerName} · {categoryShortLabel(t.category)} · {t.status}
                       </div>
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
-                      <div className="font-mono text-gray-200 tabular-nums">{t.slaHours}h SLA</div>
-                      <div className={urgencyTextColor(t.urgency)}>{t.urgency}</div>
+                      <div className="font-mono text-slate-700 dark:text-slate-300 tabular-nums mb-1">
+                        {t.slaHours}h SLA
+                      </div>
+                      <PriorityBadge urgency={t.urgency} />
                     </td>
-                    <td className="py-3 px-3 min-w-[160px]">
-                      <div className="flex items-center justify-between text-[11px] mb-1">
-                        <span className={slaTextColor(t.slaStatus)}>{t.slaStatus}</span>
-                        <span className="font-mono text-gray-400 tabular-nums">
+                    <td className="py-3 px-3 min-w-[175px]">
+                      <div className="flex items-center justify-between gap-2 text-[11px] mb-1.5">
+                        <SlaBadge status={t.slaStatus} />
+                        <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                           {Math.min(100, t.elapsedPct)}%
                         </span>
                       </div>
-                      <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+                      <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                         <div
-                          className={`h-full ${
+                          className={`h-full rounded-full ${
                             t.slaStatus === 'Overdue'
                               ? 'bg-red-500'
                               : t.slaStatus === 'Approaching Deadline'
-                                ? 'bg-amber-400'
+                                ? 'bg-orange-400'
                                 : t.slaStatus === 'Resolved'
-                                  ? 'bg-gray-500'
-                                  : 'bg-emerald-400'
+                                  ? 'bg-slate-400 dark:bg-slate-500'
+                                  : 'bg-emerald-500'
                           }`}
                           style={{ width: `${Math.min(100, Math.max(4, t.elapsedPct))}%` }}
                         />
@@ -302,7 +408,7 @@ export function SlaMonitoringPage({
                       >
                         {formatSlaCountdown(t.slaDeadline, t.status, nowMs)}
                       </div>
-                      <div className="font-mono text-[11px] text-gray-500 tabular-nums">
+                      <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                         Due {formatShortDateTime(t.slaDeadline)}
                       </div>
                     </td>
@@ -312,7 +418,7 @@ export function SlaMonitoringPage({
                           type="button"
                           disabled={simulatingId === t.id}
                           onClick={() => handleSimulateBreach(t.id, t.ticketCode, 'approaching')}
-                          className="px-2.5 py-1 text-[11px] font-medium text-amber-300 border border-amber-400/30 bg-amber-950/40 rounded hover:bg-amber-950/80 disabled:opacity-50 cursor-pointer"
+                          className="px-2.5 py-1 text-[11px] font-medium text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-500/30 bg-orange-50 dark:bg-orange-500/15 rounded-lg hover:bg-orange-100 dark:hover:bg-orange-500/25 disabled:opacity-50 cursor-pointer"
                         >
                           Simulate Approaching
                         </button>
@@ -322,7 +428,7 @@ export function SlaMonitoringPage({
                           type="button"
                           disabled={simulatingId === t.id}
                           onClick={() => handleSimulateBreach(t.id, t.ticketCode, 'overdue')}
-                          className="px-2.5 py-1 text-[11px] font-medium text-red-300 border border-red-400/30 bg-red-950/40 rounded hover:bg-red-950/80 disabled:opacity-50 cursor-pointer"
+                          className="px-2.5 py-1 text-[11px] font-medium text-red-700 dark:text-red-300 border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/15 rounded-lg hover:bg-red-100 dark:hover:bg-red-500/25 disabled:opacity-50 cursor-pointer"
                         >
                           Simulate Breach
                         </button>
@@ -330,7 +436,7 @@ export function SlaMonitoringPage({
                       <button
                         type="button"
                         onClick={() => onOpenTicket(t.id)}
-                        className="px-2.5 py-1 text-[11px] font-medium text-white border border-white/20 rounded hover:bg-white hover:text-black transition-colors cursor-pointer"
+                        className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                       >
                         Inspect
                       </button>
@@ -344,17 +450,17 @@ export function SlaMonitoringPage({
       </section>
 
       {/* Auto-Escalation & Warning History */}
-      <section className="bg-zinc-950 border border-white/15 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-white/15">
-          <h3 className="text-sm font-medium text-white flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 text-red-400" />
+      <section className="tp-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+            <ShieldAlert className="w-4 h-4 text-red-600 dark:text-red-400" />
             Escalation &amp; Warning Log
           </h3>
         </div>
-        <div className="divide-y divide-white/10">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {events.length === 0 ? (
-            <div className="p-6 text-xs text-gray-400 text-center flex items-center justify-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <div className="p-6 text-xs text-slate-500 dark:text-slate-400 text-center flex items-center justify-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               No SLA breaches or escalation alerts recorded yet.
             </div>
           ) : (
@@ -362,16 +468,18 @@ export function SlaMonitoringPage({
               <div
                 key={ev.id}
                 onClick={() => onOpenTicket(ev.ticketId)}
-                className="px-5 py-3 hover:bg-white/5 cursor-pointer flex flex-wrap items-center justify-between gap-3 text-xs"
+                className="px-5 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer flex flex-wrap items-center justify-between gap-3 text-xs transition-colors"
               >
                 <div>
-                  <span className="font-mono font-semibold text-white">{ev.ticketCode}</span>
-                  <span className="text-gray-500 mx-1.5">·</span>
+                  <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">
+                    {ev.ticketCode}
+                  </span>
+                  <span className="text-slate-400 mx-1.5">·</span>
                   <span
                     className={
                       ev.eventType === 'SLA_ESCALATED'
-                        ? 'text-red-400 font-semibold'
-                        : 'text-amber-400 font-semibold'
+                        ? 'text-red-600 dark:text-red-400 font-semibold'
+                        : 'text-orange-600 dark:text-orange-400 font-semibold'
                     }
                   >
                     {ev.eventType === 'SLA_ESCALATED'
@@ -380,9 +488,9 @@ export function SlaMonitoringPage({
                         ? 'Approaching Breach Auto-Escalated'
                         : 'Deadline Warning'}
                   </span>
-                  <div className="text-gray-300 mt-0.5">{ev.description}</div>
+                  <div className="text-slate-600 dark:text-slate-300 mt-0.5">{ev.description}</div>
                 </div>
-                <span className="font-mono text-gray-500 tabular-nums shrink-0">
+                <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
                   {formatShortDateTime(ev.createdAt)}
                 </span>
               </div>

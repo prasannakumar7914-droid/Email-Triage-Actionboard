@@ -260,37 +260,37 @@ export function formatRelativeTime(iso: string, nowMs = Date.now()): string {
 export function urgencyTextColor(urgency: UrgencyLevel): string {
   switch (urgency) {
     case 'CRITICAL':
-      return 'text-red-400 font-semibold';
+      return 'text-red-600 dark:text-red-400 font-semibold';
     case 'HIGH':
-      return 'text-amber-400 font-semibold';
+      return 'text-orange-600 dark:text-orange-400 font-semibold';
     case 'MEDIUM':
-      return 'text-white font-medium';
+      return 'text-amber-600 dark:text-amber-400 font-medium';
     case 'LOW':
-      return 'text-gray-400 font-medium';
+      return 'text-emerald-600 dark:text-emerald-400 font-medium';
   }
 }
 
 export function slaTextColor(slaStatus: SlaStatus): string {
   switch (slaStatus) {
     case 'Overdue':
-      return 'text-red-400 font-semibold';
+      return 'text-red-600 dark:text-red-400 font-semibold';
     case 'Approaching Deadline':
-      return 'text-amber-400 font-semibold';
+      return 'text-amber-600 dark:text-amber-400 font-semibold';
     case 'Within SLA':
-      return 'text-emerald-400 font-medium';
+      return 'text-emerald-600 dark:text-emerald-400 font-medium';
     case 'Resolved':
-      return 'text-gray-400 font-medium';
+      return 'text-slate-500 dark:text-slate-400 font-medium';
   }
 }
 
 export function sentimentTextColor(sentiment: SentimentLabel): string {
   switch (sentiment) {
     case 'Positive':
-      return 'text-emerald-400';
+      return 'text-emerald-600 dark:text-emerald-400 font-medium';
     case 'Negative':
-      return 'text-red-400';
+      return 'text-red-600 dark:text-red-400 font-medium';
     case 'Neutral':
-      return 'text-gray-300';
+      return 'text-slate-500 dark:text-slate-400';
   }
 }
 

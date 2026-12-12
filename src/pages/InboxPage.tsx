@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   Database,
   Download,
@@ -10,6 +11,7 @@ import {
   Search,
   Send,
   Upload,
+  X,
 } from 'lucide-react';
 import type {
   BulkUploadResult,
@@ -24,6 +26,7 @@ import {
   urgencyTextColor,
 } from '../lib/api.ts';
 import { CategoryIcon } from '../components/CategoryIcon.tsx';
+import { PriorityBadge, SentimentBadge } from '../components/Badges.tsx';
 
 interface InboxPageProps {
   refreshTick?: number;
@@ -100,8 +103,11 @@ const SAMPLE_JSON_TEMPLATE = JSON.stringify(
     },
   ],
   null,
-  2
+  2,
 );
+
+const INPUT_CLASS =
+  'w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-colors';
 
 export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: InboxPageProps) {
   const [activeTab, setActiveTab] = useState<IngestionTab>('paste');
@@ -110,6 +116,7 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [duplicatesOnly, setDuplicatesOnly] = useState(false);
+  const [selectedEmail, setSelectedEmail] = useState<EmailRecord | null>(null);
 
   const [senderName, setSenderName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
@@ -337,25 +344,27 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
   return (
     <div className="space-y-6">
       {/* Ingestion Module Container */}
-      <section className="bg-zinc-950 border border-white/15 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-white/15 flex flex-wrap items-center justify-between gap-4">
+      <section className="tp-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-medium text-white">Email Ingestion Pipeline</h2>
-            <p className="text-xs text-gray-400 mt-0.5">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+              Email Ingestion Pipeline
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Ingest customer messages via pasted email, bulk CSV/JSON upload, or the 55-email
-              synthetic dataset.
+              sample dataset.
             </p>
           </div>
 
           {/* Segmented Method Tabs */}
-          <div className="flex items-center gap-1 p-1 bg-white/5 border border-white/15 rounded-lg">
+          <div className="flex items-center gap-1 p-1 bg-slate-100/80 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl">
             <button
               type="button"
               onClick={() => setActiveTab('paste')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                 activeTab === 'paste'
-                  ? 'bg-white text-black'
-                  : 'text-gray-300 hover:text-white'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <MailPlus className="w-3.5 h-3.5" />
@@ -364,10 +373,10 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
             <button
               type="button"
               onClick={() => setActiveTab('bulk')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                 activeTab === 'bulk'
-                  ? 'bg-white text-black'
-                  : 'text-gray-300 hover:text-white'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Upload className="w-3.5 h-3.5" />
@@ -376,10 +385,10 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
             <button
               type="button"
               onClick={() => setActiveTab('sample')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                 activeTab === 'sample'
-                  ? 'bg-white text-black'
-                  : 'text-gray-300 hover:text-white'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Database className="w-3.5 h-3.5" />
@@ -392,12 +401,12 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
           {/* METHOD A: PASTE EMAIL */}
           {activeTab === 'paste' && (
             <div className="space-y-5">
-              <div className="bg-white/[0.03] border border-white/15 rounded-lg p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <span className="text-xs font-medium text-white">
+              <div className="bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                     Quick Demo Sequence (Multi-Email Threading &amp; Duplicate Prevention)
                   </span>
-                  <span className="text-xs text-gray-400">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
                     Click a step to prefill the form, then click Process Email
                   </span>
                 </div>
@@ -415,7 +424,7 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                         setProcessError(null);
                         setRawPasteMode(false);
                       }}
-                      className="px-3 py-1.5 text-xs font-medium text-gray-200 bg-white/5 border border-white/20 rounded-md hover:bg-white hover:text-black transition-colors whitespace-nowrap cursor-pointer"
+                      className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:border-blue-300 dark:hover:border-blue-500/50 hover:text-blue-700 dark:hover:text-blue-300 transition-colors whitespace-nowrap cursor-pointer"
                     >
                       {preset.label}
                     </button>
@@ -423,10 +432,10 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                   <button
                     type="button"
                     onClick={() => setRawPasteMode((v) => !v)}
-                    className={`px-3 py-1.5 text-xs font-medium border rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`px-3 py-1.5 text-xs font-medium border rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                       rawPasteMode
-                        ? 'bg-white text-black border-white'
-                        : 'text-white bg-white/10 border-white/25 hover:bg-white hover:text-black'
+                        ? 'bg-orange-500 text-white border-orange-500'
+                        : 'text-orange-700 dark:text-orange-300 bg-orange-50 dark:bg-orange-500/10 border-orange-200 dark:border-orange-500/30 hover:bg-orange-100 dark:hover:bg-orange-500/20'
                     }`}
                   >
                     {rawPasteMode ? 'Close Raw Email Paste' : 'Paste Raw Email Text'}
@@ -435,12 +444,12 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
               </div>
 
               {rawPasteMode && (
-                <div className="bg-black border border-white/20 rounded-xl p-4 space-y-3">
+                <div className="bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-white">
+                    <span className="text-xs font-semibold text-slate-900 dark:text-white">
                       Paste Full Raw Email Text (From / Subject / Body)
                     </span>
-                    <span className="text-[11px] text-gray-400">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
                       Automatically extracts headers into the triage form below
                     </span>
                   </div>
@@ -449,20 +458,20 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                     value={rawEmailText}
                     onChange={(e) => setRawEmailText(e.target.value)}
                     placeholder={`From: Priya Nair <priya.nair@example.com>\nSubject: Double Charge on Order ORD-88412\n\nHello team, I was charged $650 twice for order ORD-88412. Please process a refund immediately.`}
-                    className="w-full px-3 py-2 text-xs font-mono bg-zinc-900 border border-white/20 rounded-lg text-white placeholder:text-gray-500 focus:outline-none focus:border-white"
+                    className={`${INPUT_CLASS} font-mono text-xs`}
                   />
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => setRawEmailText('')}
-                      className="px-3 py-1.5 text-xs text-gray-300 hover:text-white cursor-pointer"
+                      className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
                     >
                       Clear
                     </button>
                     <button
                       type="button"
                       onClick={handleParseRawEmail}
-                      className="px-4 py-1.5 text-xs font-medium text-black bg-white hover:bg-gray-100 rounded-md cursor-pointer"
+                      className="px-4 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
                     >
                       Parse into Form
                     </button>
@@ -475,7 +484,7 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                   <div>
                     <label
                       htmlFor="senderName"
-                      className="block text-xs font-medium text-gray-300 mb-1"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1"
                     >
                       Sender Name
                     </label>
@@ -486,13 +495,13 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                       value={senderName}
                       onChange={(e) => setSenderName(e.target.value)}
                       placeholder="e.g., Rahul Sharma"
-                      className="w-full px-3 py-2 text-sm bg-zinc-900 border border-white/20 rounded-lg text-white placeholder:text-gray-500 focus:outline-none focus:border-white"
+                      className={INPUT_CLASS}
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="senderEmail"
-                      className="block text-xs font-medium text-gray-300 mb-1"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1"
                     >
                       Sender Email
                     </label>
@@ -503,13 +512,13 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                       value={senderEmail}
                       onChange={(e) => setSenderEmail(e.target.value)}
                       placeholder="e.g., rahul@example.com"
-                      className="w-full px-3 py-2 text-sm bg-zinc-900 border border-white/20 rounded-lg text-white placeholder:text-gray-500 focus:outline-none focus:border-white"
+                      className={INPUT_CLASS}
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="receivedAt"
-                      className="block text-xs font-medium text-gray-300 mb-1"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1"
                     >
                       Received Date &amp; Time
                     </label>
@@ -518,7 +527,7 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                       type="datetime-local"
                       value={receivedAt}
                       onChange={(e) => setReceivedAt(e.target.value)}
-                      className="w-full px-3 py-2 text-sm font-mono bg-zinc-900 border border-white/20 rounded-lg text-white focus:outline-none focus:border-white"
+                      className={`${INPUT_CLASS} font-mono`}
                     />
                   </div>
                 </div>
@@ -526,7 +535,7 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                 <div>
                   <label
                     htmlFor="subject"
-                    className="block text-xs font-medium text-gray-300 mb-1"
+                    className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1"
                   >
                     Subject
                   </label>
@@ -537,12 +546,15 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
                     placeholder="e.g., Refund Request for Cancelled Order ORD12345"
-                    className="w-full px-3 py-2 text-sm bg-zinc-900 border border-white/20 rounded-lg text-white placeholder:text-gray-500 focus:outline-none focus:border-white"
+                    className={INPUT_CLASS}
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="body" className="block text-xs font-medium text-gray-300 mb-1">
+                  <label
+                    htmlFor="body"
+                    className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1"
+                  >
                     Email Body
                   </label>
                   <textarea
@@ -552,13 +564,13 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
                     placeholder="Paste the complete customer support email message here..."
-                    className="w-full px-3 py-2.5 text-sm bg-zinc-900 border border-white/20 rounded-lg text-white placeholder:text-gray-500 focus:outline-none focus:border-white leading-relaxed"
+                    className={`${INPUT_CLASS} leading-relaxed`}
                   />
                 </div>
 
                 {processError && (
-                  <div className="p-3 bg-red-950/60 border border-red-500/30 rounded-lg text-xs text-red-300 flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 shrink-0 text-red-400" />
+                  <div className="p-3 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-xl text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
                     <span>{processError}</span>
                   </div>
                 )}
@@ -574,7 +586,7 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                       setLastResult(null);
                       setProcessError(null);
                     }}
-                    className="px-3.5 py-2 text-xs font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-lg cursor-pointer"
+                    className="px-3.5 py-2 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
                   >
                     Clear Form
                   </button>
@@ -582,7 +594,7 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                   <button
                     type="submit"
                     disabled={processing}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-black bg-white hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-500 rounded-xl transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
                   >
                     <Send className="w-4 h-4" />
                     {processing ? 'Processing NLP Pipeline...' : 'Process Email'}
@@ -591,15 +603,15 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
               </form>
 
               {lastResult && (
-                <div className="border border-white/20 rounded-xl p-4 bg-white/[0.04] space-y-3">
+                <div className="border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 bg-blue-50/50 dark:bg-blue-500/10 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       {lastResult.duplicatePrevented ? (
-                        <GitMerge className="w-4 h-4 text-emerald-400" />
+                        <GitMerge className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                       ) : (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                       )}
-                      <span className="text-sm font-medium text-white">
+                      <span className="text-sm font-semibold text-slate-900 dark:text-white">
                         {lastResult.duplicatePrevented
                           ? `Duplicate Prevented — Merged into ${lastResult.ticket.ticketCode}`
                           : lastResult.action === 'FLAGGED_MANUAL_REVIEW'
@@ -610,51 +622,62 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                     <button
                       type="button"
                       onClick={() => onOpenTicket(lastResult.ticket.id)}
-                      className="px-3 py-1.5 text-xs font-medium text-black bg-white hover:bg-gray-100 rounded-md cursor-pointer"
+                      className="px-3 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
                     >
                       Inspect Ticket &amp; Draft
                     </button>
                   </div>
 
-                  <p className="text-xs text-gray-300">{lastResult.explanation}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    {lastResult.explanation}
+                  </p>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-white/10 text-xs">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-blue-200/70 dark:border-blue-500/20 text-xs">
                     <div>
-                      <span className="text-gray-400 block">Category &amp; Confidence</span>
-                      <span className="inline-flex items-center gap-1.5 font-medium text-white">
+                      <span className="text-slate-500 dark:text-slate-400 block">
+                        Category &amp; Confidence
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 font-medium text-slate-900 dark:text-white mt-0.5">
                         <CategoryIcon category={lastResult.email.category} />
-                        {categoryShortLabel(lastResult.email.category)} ({lastResult.email.confidence}%)
+                        {categoryShortLabel(lastResult.email.category)} ({lastResult.email.confidence}
+                        %)
                       </span>
                     </div>
                     <div>
-                      <span className="text-gray-400 block">Urgency &amp; Sentiment</span>
-                      <span className={urgencyTextColor(lastResult.ticket.urgency)}>
-                        {lastResult.ticket.urgency} ({lastResult.ticket.priorityScore})
+                      <span className="text-slate-500 dark:text-slate-400 block">
+                        Urgency &amp; Sentiment
                       </span>
-                      <span className="text-gray-500"> · </span>
-                      <span className={sentimentTextColor(lastResult.email.sentiment)}>
-                        {lastResult.email.sentiment}
-                      </span>
+                      <div className="mt-0.5">
+                        <span className={urgencyTextColor(lastResult.ticket.urgency)}>
+                          {lastResult.ticket.urgency} ({lastResult.ticket.priorityScore})
+                        </span>
+                        <span className="text-slate-400"> · </span>
+                        <span className={sentimentTextColor(lastResult.email.sentiment)}>
+                          {lastResult.email.sentiment}
+                        </span>
+                      </div>
                     </div>
                     <div>
-                      <span className="text-gray-400 block">Extracted Order / Account</span>
-                      <span className="font-mono text-white">
+                      <span className="text-slate-500 dark:text-slate-400 block">
+                        Extracted Order / Account
+                      </span>
+                      <span className="font-mono text-slate-900 dark:text-white mt-0.5 block">
                         {lastResult.email.extractedOrderId} / {lastResult.email.extractedAccountId}
                       </span>
                     </div>
                     <div>
-                      <span className="text-gray-400 block">Requested Action</span>
-                      <span className="font-medium text-white">
+                      <span className="text-slate-500 dark:text-slate-400 block">
+                        Requested Action
+                      </span>
+                      <span className="font-medium text-slate-900 dark:text-white mt-0.5 block">
                         {lastResult.email.requestedAction}
                       </span>
                     </div>
                   </div>
                   {lastResult.email.reasoningTags.length > 0 && (
-                    <div className="pt-2 border-t border-white/10 text-xs text-gray-300">
-                      <span className="text-gray-400">Reasoning Tags: </span>
-                      <span className="text-gray-200">
-                        {lastResult.email.reasoningTags.join(' · ')}
-                      </span>
+                    <div className="pt-2 border-t border-blue-200/70 dark:border-blue-500/20 text-xs text-slate-600 dark:text-slate-300">
+                      <span className="text-slate-500 dark:text-slate-400">Reasoning Tags: </span>
+                      <span>{lastResult.email.reasoningTags.join(' · ')}</span>
                     </div>
                   )}
                 </div>
@@ -667,13 +690,15 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
             <form onSubmit={handleBulkUpload} className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-300">File Format:</span>
-                  <div className="flex items-center gap-1 p-0.5 bg-white/5 border border-white/15 rounded-md">
+                  <span className="text-xs text-slate-600 dark:text-slate-400">File Format:</span>
+                  <div className="flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg">
                     <button
                       type="button"
                       onClick={() => setUploadFormat('csv')}
-                      className={`px-3 py-1 text-xs font-medium rounded cursor-pointer ${
-                        uploadFormat === 'csv' ? 'bg-white text-black' : 'text-gray-300'
+                      className={`px-3 py-1 text-xs font-medium rounded-md cursor-pointer ${
+                        uploadFormat === 'csv'
+                          ? 'bg-blue-600 text-white'
+                          : 'text-slate-600 dark:text-slate-400'
                       }`}
                     >
                       CSV
@@ -681,8 +706,10 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                     <button
                       type="button"
                       onClick={() => setUploadFormat('json')}
-                      className={`px-3 py-1 text-xs font-medium rounded cursor-pointer ${
-                        uploadFormat === 'json' ? 'bg-white text-black' : 'text-gray-300'
+                      className={`px-3 py-1 text-xs font-medium rounded-md cursor-pointer ${
+                        uploadFormat === 'json'
+                          ? 'bg-blue-600 text-white'
+                          : 'text-slate-600 dark:text-slate-400'
                       }`}
                     >
                       JSON
@@ -690,7 +717,7 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -699,7 +726,7 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                       setBulkFileName('sample-template.csv');
                       setBulkError(null);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white border border-white/20 rounded-md hover:bg-white hover:text-black transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5" />
                     Load Sample CSV
@@ -712,7 +739,7 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                       setBulkFileName('sample-template.json');
                       setBulkError(null);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white border border-white/20 rounded-md hover:bg-white hover:text-black transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5" />
                     Load Sample JSON
@@ -720,7 +747,7 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                   <button
                     type="button"
                     onClick={() => downloadTemplate('csv')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-gray-300 hover:text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     CSV
@@ -728,7 +755,7 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                   <button
                     type="button"
                     onClick={() => downloadTemplate('json')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-gray-300 hover:text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     JSON
@@ -736,7 +763,7 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                 </div>
               </div>
 
-              <div className="border border-dashed border-white/25 rounded-xl p-5 bg-white/[0.02] text-center">
+              <div className="border border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-5 bg-slate-50/70 dark:bg-slate-900/50 text-center">
                 <input
                   id="bulk-file-input"
                   type="file"
@@ -748,18 +775,20 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                   htmlFor="bulk-file-input"
                   className="cursor-pointer inline-flex flex-col items-center gap-1.5"
                 >
-                  <Upload className="w-5 h-5 text-gray-300" />
-                  <span className="text-sm font-medium text-white">
-                    {bulkFileName ? `Selected: ${bulkFileName}` : 'Choose a CSV or JSON file to upload'}
+                  <Upload className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  <span className="text-sm font-medium text-slate-900 dark:text-white">
+                    {bulkFileName
+                      ? `Selected: ${bulkFileName}`
+                      : 'Choose a CSV or JSON file to upload'}
                   </span>
-                  <span className="text-xs text-gray-400">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
                     Required fields: sender_name, sender_email, subject, body (optional: received_at)
                   </span>
                 </label>
               </div>
 
               <div>
-                <label className="block text-xs text-gray-300 mb-1">
+                <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">
                   Raw {uploadFormat.toUpperCase()} Payload Preview / Paste
                 </label>
                 <textarea
@@ -771,13 +800,13 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                       ? 'sender_name,sender_email,subject,body,received_at\n...'
                       : '[{"sender_name": "...", "sender_email": "...", "subject": "...", "body": "..."}]'
                   }
-                  className="w-full px-3 py-2.5 text-xs font-mono bg-zinc-900 border border-white/20 rounded-lg text-white placeholder:text-gray-500 focus:outline-none focus:border-white"
+                  className={`${INPUT_CLASS} font-mono text-xs`}
                 />
               </div>
 
               {bulkError && (
-                <div className="p-3 bg-red-950/60 border border-red-500/30 rounded-lg text-xs text-red-300 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0 text-red-400" />
+                <div className="p-3 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-xl text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
                   <span>{bulkError}</span>
                 </div>
               )}
@@ -786,7 +815,7 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                 <button
                   type="submit"
                   disabled={uploading}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-black bg-white hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-500 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   <Upload className="w-4 h-4" />
                   {uploading
@@ -796,32 +825,44 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
               </div>
 
               {bulkResult && (
-                <div className="border border-white/20 rounded-xl p-4 bg-white/[0.04] space-y-3">
-                  <div className="text-sm font-medium text-white">Bulk Upload Summary</div>
+                <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 bg-slate-50 dark:bg-slate-900/70 space-y-3">
+                  <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Bulk Upload Summary
+                  </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                     <div>
-                      <span className="text-gray-400 block">Total Detected</span>
-                      <span className="text-lg font-mono font-semibold text-white tabular-nums">
+                      <span className="text-slate-500 dark:text-slate-400 block">
+                        Total Detected
+                      </span>
+                      <span className="text-lg font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
                         {bulkResult.totalDetected}
                       </span>
                     </div>
                     <div>
-                      <span className="text-gray-400 block">Successfully Processed</span>
-                      <span className="text-lg font-mono font-semibold text-emerald-400 tabular-nums">
+                      <span className="text-slate-500 dark:text-slate-400 block">
+                        Successfully Processed
+                      </span>
+                      <span className="text-lg font-mono font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
                         {bulkResult.successfullyProcessed}
                       </span>
                     </div>
                     <div>
-                      <span className="text-gray-400 block">Duplicate Records Merged</span>
-                      <span className="text-lg font-mono font-semibold text-white tabular-nums">
+                      <span className="text-slate-500 dark:text-slate-400 block">
+                        Duplicate Records Merged
+                      </span>
+                      <span className="text-lg font-mono font-semibold text-blue-600 dark:text-blue-400 tabular-nums">
                         {bulkResult.duplicateRecords}
                       </span>
                     </div>
                     <div>
-                      <span className="text-gray-400 block">Failed Records</span>
+                      <span className="text-slate-500 dark:text-slate-400 block">
+                        Failed Records
+                      </span>
                       <span
                         className={`text-lg font-mono font-semibold tabular-nums ${
-                          bulkResult.failedRecords > 0 ? 'text-red-400' : 'text-gray-300'
+                          bulkResult.failedRecords > 0
+                            ? 'text-red-600 dark:text-red-400'
+                            : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         {bulkResult.failedRecords}
@@ -829,10 +870,12 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                     </div>
                   </div>
                   {bulkResult.errors.length > 0 && (
-                    <div className="pt-2 border-t border-white/10 space-y-1">
-                      <div className="text-xs font-medium text-red-400">Validation Errors:</div>
+                    <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1">
+                      <div className="text-xs font-medium text-red-600 dark:text-red-400">
+                        Validation Errors:
+                      </div>
                       {bulkResult.errors.slice(0, 8).map((err, idx) => (
-                        <div key={idx} className="text-xs text-red-300 font-mono">
+                        <div key={idx} className="text-xs text-red-700 dark:text-red-300 font-mono">
                           Row {err.row}: {err.reason}
                         </div>
                       ))}
@@ -846,24 +889,30 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
           {/* METHOD C: LOAD SAMPLE INBOX */}
           {activeTab === 'sample' && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-gray-300 bg-white/[0.03] border border-white/15 rounded-xl p-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
                 <div>
-                  <div className="font-medium text-white">55 Synthetic Support Emails</div>
-                  <p className="mt-1 text-gray-400">
+                  <div className="font-semibold text-slate-900 dark:text-white">
+                    55 Synthetic Support Emails
+                  </div>
+                  <p className="mt-1 text-slate-500 dark:text-slate-400 leading-relaxed">
                     Balanced across Bug Reports, Refund Requests, General Inquiries, and Spam with
                     Positive, Neutral, and Negative sentiments.
                   </p>
                 </div>
                 <div>
-                  <div className="font-medium text-white">Multi-Email Follow-Up Threads</div>
-                  <p className="mt-1 text-gray-400">
+                  <div className="font-semibold text-slate-900 dark:text-white">
+                    Multi-Email Follow-Up Threads
+                  </div>
+                  <p className="mt-1 text-slate-500 dark:text-slate-400 leading-relaxed">
                     Includes Rahul&apos;s 3-email refund chain, Priya&apos;s login crash follow-ups,
                     cross-customer checkout crash cluster, and same-sender unrelated issues.
                   </p>
                 </div>
                 <div>
-                  <div className="font-medium text-white">Idempotent &amp; Safe Reloads</div>
-                  <p className="mt-1 text-gray-400">
+                  <div className="font-semibold text-slate-900 dark:text-white">
+                    Idempotent &amp; Safe Reloads
+                  </div>
+                  <p className="mt-1 text-slate-500 dark:text-slate-400 leading-relaxed">
                     Realistic timestamps trigger live Green, Yellow (80%+), and Red Overdue SLA
                     escalations. Clicking again never inserts duplicate sample records.
                   </p>
@@ -871,14 +920,14 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
               </div>
 
               {sampleMessage && (
-                <div className="p-3.5 bg-emerald-950/50 border border-emerald-500/30 rounded-lg text-xs text-emerald-300 flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <div className="p-3.5 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span>{sampleMessage}</span>
                 </div>
               )}
               {sampleError && (
-                <div className="p-3.5 bg-red-950/60 border border-red-500/30 rounded-lg text-xs text-red-300 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+                <div className="p-3.5 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-xl text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
                   <span>{sampleError}</span>
                 </div>
               )}
@@ -888,7 +937,7 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                   type="button"
                   onClick={handleLoadSampleInbox}
                   disabled={loadingSamples}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-black bg-white hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-500 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   <Database className="w-4 h-4" />
                   {loadingSamples ? 'Loading & Running NLP Triage...' : 'Load Sample Inbox'}
@@ -899,35 +948,34 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
         </div>
       </section>
 
-      {/* Inbound Processed Emails Log */}
-      <section className="bg-zinc-950 border border-white/15 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-white/15 flex flex-wrap items-center justify-between gap-3">
+      {/* Inbound Processed Emails Table */}
+      <section className="tp-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-medium text-white">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
               Processed Inbound Emails ({emails.length})
             </h3>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Every ingested message with NLP classification, confidence, extracted IDs, and thread
-              merge disposition.
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Click any email to inspect full details, classification reasoning, and linked ticket.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <form onSubmit={handleSearchSubmit} className="relative">
-              <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filter inbox..."
-                className="pl-8 pr-3 py-1.5 text-xs bg-zinc-900 border border-white/20 rounded-lg text-white placeholder:text-gray-500 focus:outline-none focus:border-white"
+                className="pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
               />
             </form>
 
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-2.5 py-1.5 text-xs bg-zinc-900 border border-white/20 rounded-lg text-white"
+              className="px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200"
             >
               <option value="ALL">All Categories</option>
               <option value="BUG REPORT">Bug Report</option>
@@ -936,12 +984,12 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
               <option value="SPAM">Spam</option>
             </select>
 
-            <label className="inline-flex items-center gap-1.5 text-xs text-gray-300 cursor-pointer px-2">
+            <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer px-2">
               <input
                 type="checkbox"
                 checked={duplicatesOnly}
                 onChange={(e) => setDuplicatesOnly(e.target.checked)}
-                className="rounded border-white/30 bg-zinc-900 accent-white"
+                className="rounded border-slate-300 dark:border-slate-600 accent-blue-600"
               />
               Merged Follow-Ups Only
             </label>
@@ -951,26 +999,32 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-white/10 bg-white/[0.02] text-xs font-medium text-gray-400">
+              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50 text-xs font-medium text-slate-500 dark:text-slate-400">
                 <th className="py-2.5 px-4">Sender</th>
-                <th className="py-2.5 px-3">Subject &amp; Extracted Summary</th>
-                <th className="py-2.5 px-3">Classification</th>
+                <th className="py-2.5 px-3">Email Subject</th>
+                <th className="py-2.5 px-3">Classification &amp; Confidence</th>
+                <th className="py-2.5 px-3">Priority</th>
                 <th className="py-2.5 px-3">Sentiment</th>
-                <th className="py-2.5 px-3">Order ID</th>
-                <th className="py-2.5 px-3">Disposition</th>
+                <th className="py-2.5 px-3">Processing Status</th>
                 <th className="py-2.5 px-4 text-right">Received</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/10 text-xs">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
               {loadingEmails ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-gray-400">
+                  <td
+                    colSpan={7}
+                    className="py-10 text-center text-slate-500 dark:text-slate-400"
+                  >
                     Loading emails...
                   </td>
                 </tr>
               ) : emails.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-gray-400">
+                  <td
+                    colSpan={7}
+                    className="py-10 text-center text-slate-500 dark:text-slate-400"
+                  >
                     No emails found. Paste an email above or load the 55-email sample dataset.
                   </td>
                 </tr>
@@ -978,49 +1032,65 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
                 emails.map((em) => (
                   <tr
                     key={em.id}
-                    onClick={() => em.ticketId && onOpenTicket(em.ticketId)}
-                    className="hover:bg-white/5 cursor-pointer transition-colors"
+                    onClick={() => setSelectedEmail(em)}
+                    className={`hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors ${
+                      selectedEmail?.id === em.id
+                        ? 'bg-blue-50/60 dark:bg-blue-500/10'
+                        : ''
+                    }`}
                   >
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <div className="font-medium text-white">{em.senderName}</div>
-                      <div className="font-mono text-[11px] text-gray-400">{em.senderEmail}</div>
+                      <div className="font-medium text-slate-900 dark:text-slate-100">
+                        {em.senderName}
+                      </div>
+                      <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                        {em.senderEmail}
+                      </div>
                     </td>
                     <td className="py-3 px-3 max-w-md">
-                      <div className="font-medium text-white truncate">{em.subject}</div>
-                      <div className="text-gray-400 truncate mt-0.5">{em.issueSummary}</div>
+                      <div className="font-medium text-slate-900 dark:text-slate-100 truncate">
+                        {em.subject}
+                      </div>
+                      <div className="text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                        {em.issueSummary}
+                      </div>
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5 font-medium text-gray-200">
+                      <div className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200">
                         <CategoryIcon category={em.category} />
                         {categoryShortLabel(em.category)}
                       </div>
-                      <div className="font-mono text-[11px] text-gray-400 tabular-nums">
+                      <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                         {em.confidence}% confidence
                       </div>
-                      {em.reasoningTags[0] && (
-                        <div className="text-[11px] text-gray-500 truncate max-w-[180px]">
-                          {em.reasoningTags[0]}
-                        </div>
-                      )}
                     </td>
-                    <td className={`py-3 px-3 whitespace-nowrap ${sentimentTextColor(em.sentiment)}`}>
-                      {em.sentiment}
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <PriorityBadge urgency={em.urgency} />
                     </td>
-                    <td className="py-3 px-3 font-mono text-gray-300 whitespace-nowrap">
-                      {em.extractedOrderId}
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <SentimentBadge sentiment={em.sentiment} />
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
                       {em.isDuplicate ? (
-                        <span className="text-white font-medium">
-                          Merged ({em.matchedSimilarity ? `${Math.round(em.matchedSimilarity * 100)}%` : 'Match'})
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30 font-medium">
+                          <GitMerge className="w-3 h-3" />
+                          Duplicate Merged
+                        </span>
+                      ) : em.category === 'SPAM' ? (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-medium">
+                          Spam Filtered
                         </span>
                       ) : em.needsManualReview ? (
-                        <span className="text-amber-400 font-medium">Manual Review</span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-orange-50 dark:bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-500/30 font-medium">
+                          Manual Review
+                        </span>
                       ) : (
-                        <span className="text-emerald-400 font-medium">Ticket Created</span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 font-medium">
+                          Ticket Created
+                        </span>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono text-gray-400 whitespace-nowrap tabular-nums">
+                    <td className="py-3 px-4 text-right font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap tabular-nums">
                       {formatShortDateTime(em.receivedAt)}
                     </td>
                   </tr>
@@ -1030,6 +1100,174 @@ export function InboxPage({ refreshTick = 0, onDataChanged, onOpenTicket }: Inbo
           </table>
         </div>
       </section>
+
+      {/* Dual-Theme Email Detail Slide-Over Panel */}
+      {selectedEmail && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] flex justify-end"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedEmail(null);
+          }}
+        >
+          <aside className="w-full max-w-xl bg-white dark:bg-[#111827] h-full shadow-2xl border-l border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                  <PriorityBadge urgency={selectedEmail.urgency} />
+                  <SentimentBadge sentiment={selectedEmail.sentiment} />
+                  <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    {selectedEmail.confidence}% confidence
+                  </span>
+                </div>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-white leading-snug">
+                  {selectedEmail.subject}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  From{' '}
+                  <span className="font-medium text-slate-800 dark:text-slate-200">
+                    {selectedEmail.senderName}
+                  </span>{' '}
+                  &lt;{selectedEmail.senderEmail}&gt; · {formatShortDateTime(selectedEmail.receivedAt)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedEmail(null)}
+                aria-label="Close email details"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 text-sm">
+              {/* Extracted Fields Grid */}
+              <div className="grid grid-cols-2 gap-3 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-xl p-4 text-xs">
+                <div>
+                  <div className="text-slate-500 dark:text-slate-400">Category</div>
+                  <div className="font-semibold text-slate-900 dark:text-white mt-0.5 flex items-center gap-1.5">
+                    <CategoryIcon category={selectedEmail.category} />
+                    {categoryShortLabel(selectedEmail.category)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-slate-500 dark:text-slate-400">Processing Status</div>
+                  <div className="font-semibold text-slate-900 dark:text-white mt-0.5">
+                    {selectedEmail.isDuplicate
+                      ? 'Duplicate Merged into Thread'
+                      : selectedEmail.category === 'SPAM'
+                        ? 'Spam Filtered'
+                        : selectedEmail.needsManualReview
+                          ? 'Manual Review Recommended'
+                          : 'Ticket Created'}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-slate-500 dark:text-slate-400">Extracted Order ID</div>
+                  <div className="font-mono font-medium text-slate-900 dark:text-white mt-0.5">
+                    {selectedEmail.extractedOrderId}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-slate-500 dark:text-slate-400">Extracted Account ID</div>
+                  <div className="font-mono font-medium text-slate-900 dark:text-white mt-0.5">
+                    {selectedEmail.extractedAccountId}
+                  </div>
+                </div>
+              </div>
+
+              {/* Issue Summary & Requested Action */}
+              <div className="space-y-3 text-xs">
+                <div>
+                  <div className="font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Extracted Issue Summary
+                  </div>
+                  <p className="text-slate-700 dark:text-slate-300 bg-slate-50/70 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl p-3 leading-relaxed">
+                    {selectedEmail.issueSummary}
+                  </p>
+                </div>
+                <div>
+                  <div className="font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Requested Action
+                  </div>
+                  <p className="text-slate-700 dark:text-slate-300 bg-slate-50/70 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl p-3 leading-relaxed">
+                    {selectedEmail.requestedAction}
+                  </p>
+                </div>
+              </div>
+
+              {/* Reasoning Tags */}
+              {selectedEmail.reasoningTags.length > 0 && (
+                <div>
+                  <div className="font-semibold text-slate-700 dark:text-slate-300 text-xs mb-2">
+                    NLP Classification Reasoning
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedEmail.reasoningTags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-500/30 text-xs font-medium"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Duplicate / Merge Info */}
+              {selectedEmail.isDuplicate && (
+                <div className="rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 p-3.5 text-xs text-emerald-800 dark:text-emerald-300 flex items-start gap-2.5">
+                  <GitMerge className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-semibold">Duplicate Ticket Prevented</div>
+                    <p className="mt-0.5">
+                      {selectedEmail.mergeReason || 'Merged automatically into an active thread.'}
+                      {selectedEmail.matchedSimilarity !== null
+                        ? ` (Similarity: ${Math.round(selectedEmail.matchedSimilarity * 100)}%)`
+                        : ''}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Full Raw Email Body */}
+              <div>
+                <div className="font-semibold text-slate-700 dark:text-slate-300 text-xs mb-1.5">
+                  Full Email Message
+                </div>
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-4 text-xs text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-line">
+                  {selectedEmail.body}
+                </div>
+              </div>
+            </div>
+
+            <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setSelectedEmail(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                Close
+              </button>
+              {selectedEmail.ticketId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const tid = selectedEmail.ticketId!;
+                    setSelectedEmail(null);
+                    onOpenTicket(tid);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-500 text-white text-xs font-medium cursor-pointer"
+                >
+                  Open Linked Ticket
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }

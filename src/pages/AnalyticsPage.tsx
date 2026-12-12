@@ -16,16 +16,23 @@ import {
 } from 'recharts';
 import { Layers, RefreshCw } from 'lucide-react';
 import type { AnalyticsResponse } from '../../shared/types.ts';
-import { api, categoryShortLabel, urgencyTextColor } from '../lib/api.ts';
+import { api, categoryShortLabel } from '../lib/api.ts';
+import { useTheme } from '../context/ThemeContext.tsx';
+import { PriorityBadge } from '../components/Badges.tsx';
 
-const COLORS = ['#FFFFFF', '#D4D4D8', '#A1A1AA', '#71717A', '#22C55E', '#F59E0B'];
+const CATEGORY_COLORS = ['#2563eb', '#f97316', '#0ea5e9', '#94a3b8'];
 
-const TOOLTIP_STYLE = {
-  backgroundColor: '#09090B',
-  border: '1px solid rgba(255,255,255,0.2)',
-  borderRadius: '10px',
-  fontSize: '12px',
-  color: '#FFFFFF',
+const URGENCY_COLORS: Record<string, string> = {
+  CRITICAL: '#ef4444',
+  HIGH: '#f97316',
+  MEDIUM: '#eab308',
+  LOW: '#22c55e',
+};
+
+const SENTIMENT_COLORS: Record<string, string> = {
+  Positive: '#22c55e',
+  Neutral: '#64748b',
+  Negative: '#ef4444',
 };
 
 interface AnalyticsPageProps {
@@ -34,14 +41,27 @@ interface AnalyticsPageProps {
 }
 
 export function AnalyticsPage({ refreshTick = 0, onOpenTicket }: AnalyticsPageProps) {
+  const { chartColors } = useTheme();
   const [data, setData] = useState<AnalyticsResponse | null>(null);
+  const [slaBreakdown, setSlaBreakdown] = useState([
+    { name: 'Within SLA', count: 0, color: '#22c55e' },
+    { name: 'Approaching', count: 0, color: '#f97316' },
+    { name: 'Overdue', count: 0, color: '#ef4444' },
+    { name: 'Resolved', count: 0, color: '#64748b' },
+  ]);
   const [loading, setLoading] = useState(true);
 
   const loadAnalytics = async () => {
     setLoading(true);
     try {
-      const res = await api.getAnalytics();
-      setData(res);
+      const [analyticsRes, slaRes] = await Promise.all([api.getAnalytics(), api.getSlaData()]);
+      setData(analyticsRes);
+      setSlaBreakdown([
+        { name: 'Within SLA', count: slaRes.summary.withinSla, color: '#22c55e' },
+        { name: 'Approaching', count: slaRes.summary.approachingDeadline, color: '#f97316' },
+        { name: 'Overdue', count: slaRes.summary.overdue, color: '#ef4444' },
+        { name: 'Resolved', count: slaRes.summary.resolved, color: '#64748b' },
+      ]);
     } finally {
       setLoading(false);
     }
@@ -56,140 +76,393 @@ export function AnalyticsPage({ refreshTick = 0, onOpenTicket }: AnalyticsPagePr
       <div className="space-y-6 animate-pulse">
         <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-24 bg-zinc-950 border border-white/15 rounded-xl" />
+            <div
+              key={i}
+              className="h-24 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl"
+            />
           ))}
         </div>
-        <div className="h-72 bg-zinc-950 border border-white/15 rounded-xl" />
+        <div className="h-72 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl" />
       </div>
     );
   }
 
   if (!data) return null;
 
+  const slaCompliancePct = Math.max(0, Math.min(100, 100 - data.slaBreachPct));
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-medium tracking-tight text-white">
-            Analytics, Reporting &amp; Issue Clustering
+          <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+            Analytics &amp; Reporting
           </h2>
-          <p className="text-sm text-gray-300 mt-0.5">
-            Performance metrics, SLA breach rates, duplicate suppression efficiency, and emerging
-            cross-customer issue clusters.
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Email classification breakdown, sentiment, priority distribution, resolution rate, and
+            SLA performance.
           </p>
         </div>
         <button
           type="button"
           onClick={loadAnalytics}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white liquid-glass border border-white/20 rounded-lg hover:bg-white hover:text-black transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           Refresh Analytics
         </button>
       </div>
 
-      {/* 6 Core Reporting KPIs */}
+      {/* Summary KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
-        <div className="bg-zinc-950 border border-white/15 rounded-xl p-4">
-          <div className="text-xs text-gray-400">Emails Processed</div>
-          <div className="text-2xl font-mono font-semibold text-white mt-1 tabular-nums">
+        <div className="tp-card p-4">
+          <div className="text-xs text-slate-500 dark:text-slate-400">Emails Processed</div>
+          <div className="text-2xl font-mono font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
             {data.totalEmailsProcessed}
           </div>
         </div>
-        <div className="bg-zinc-950 border border-white/15 rounded-xl p-4">
-          <div className="text-xs text-gray-400">Resolution Rate</div>
-          <div className="text-2xl font-mono font-semibold text-emerald-400 mt-1 tabular-nums">
+        <div className="tp-card p-4">
+          <div className="text-xs text-slate-500 dark:text-slate-400">Ticket Resolution Rate</div>
+          <div className="text-2xl font-mono font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
             {data.resolutionRatePct}%
           </div>
-          <div className="text-[11px] text-gray-400 mt-0.5 tabular-nums">
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
             {data.resolvedTickets} of {data.totalTickets} tickets
           </div>
         </div>
-        <div className="bg-zinc-950 border border-white/15 rounded-xl p-4">
-          <div className="text-xs text-gray-400">Avg. Ticket Age</div>
-          <div className="text-2xl font-mono font-semibold text-white mt-1 tabular-nums">
+        <div className="tp-card p-4">
+          <div className="text-xs text-slate-500 dark:text-slate-400">SLA Compliance</div>
+          <div className="text-2xl font-mono font-bold text-blue-600 dark:text-blue-400 mt-1 tabular-nums">
+            {slaCompliancePct}%
+          </div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+            {data.slaBreachPct}% breach rate
+          </div>
+        </div>
+        <div className="tp-card p-4">
+          <div className="text-xs text-slate-500 dark:text-slate-400">Duplicate Suppression</div>
+          <div className="text-2xl font-mono font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
+            {data.duplicatePreventionRatePct}%
+          </div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+            {data.duplicateEmailsPrevented} prevented
+          </div>
+        </div>
+        <div className="tp-card p-4">
+          <div className="text-xs text-slate-500 dark:text-slate-400">Avg. Ticket Age</div>
+          <div className="text-2xl font-mono font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
             {data.averageTicketAgeHours}h
           </div>
         </div>
-        <div className="bg-zinc-950 border border-white/15 rounded-xl p-4">
-          <div className="text-xs text-gray-400">SLA Breach Rate</div>
-          <div
-            className={`text-2xl font-mono font-semibold mt-1 tabular-nums ${
-              data.slaBreachPct > 15 ? 'text-red-400' : 'text-white'
-            }`}
-          >
-            {data.slaBreachPct}%
-          </div>
-        </div>
-        <div className="bg-zinc-950 border border-white/15 rounded-xl p-4">
-          <div className="text-xs text-gray-400">Duplicate Suppression</div>
-          <div className="text-2xl font-mono font-semibold text-white mt-1 tabular-nums">
-            {data.duplicatePreventionRatePct}%
-          </div>
-          <div className="text-[11px] text-gray-400 mt-0.5 tabular-nums">
-            {data.duplicateEmailsPrevented} duplicates prevented
-          </div>
-        </div>
-        <div className="bg-zinc-950 border border-white/15 rounded-xl p-4">
-          <div className="text-xs text-gray-400">Manual Review Flags</div>
-          <div className="text-2xl font-mono font-semibold text-amber-400 mt-1 tabular-nums">
+        <div className="tp-card p-4">
+          <div className="text-xs text-slate-500 dark:text-slate-400">Manual Review</div>
+          <div className="text-2xl font-mono font-bold text-orange-600 dark:text-orange-400 mt-1 tabular-nums">
             {data.manualReviewCount}
           </div>
         </div>
       </div>
 
+      {/* Row 1: Classification, Priority, Sentiment Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Email Classification Distribution */}
+        <div className="tp-card p-5">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            Email Classification Distribution
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 mb-4">
+            Categorized across Bug, Refund, Inquiry, and Spam
+          </p>
+          <div className="h-60">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={data.categoryDistribution.map((c) => ({
+                  ...c,
+                  short:
+                    c.name === 'BUG REPORT'
+                      ? 'Bug'
+                      : c.name === 'REFUND REQUEST'
+                        ? 'Refund'
+                        : c.name === 'GENERAL INQUIRY'
+                          ? 'Inquiry'
+                          : 'Spam',
+                }))}
+                margin={{ top: 6, right: 8, left: -18, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} vertical={false} />
+                <XAxis
+                  dataKey="short"
+                  tick={{ fontSize: 11, fill: chartColors.axisTick }}
+                  axisLine={{ stroke: chartColors.grid }}
+                  tickLine={false}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fontSize: 11, fill: chartColors.axisTick }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  contentStyle={chartColors.tooltipStyle}
+                  itemStyle={chartColors.tooltipItemStyle}
+                  labelStyle={chartColors.tooltipLabelStyle}
+                />
+                <Bar dataKey="count" name="Emails" radius={[6, 6, 0, 0]} maxBarSize={44}>
+                  {data.categoryDistribution.map((entry, idx) => (
+                    <Cell key={entry.name} fill={CATEGORY_COLORS[idx % CATEGORY_COLORS.length]} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Priority Distribution */}
+        <div className="tp-card p-5">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            Priority Distribution
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 mb-4">
+            Tickets by Critical, High, Medium, and Low urgency
+          </p>
+          <div className="h-60">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={data.urgencyDistribution}
+                margin={{ top: 6, right: 8, left: -18, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} vertical={false} />
+                <XAxis
+                  dataKey="name"
+                  tick={{ fontSize: 11, fill: chartColors.axisTick }}
+                  axisLine={{ stroke: chartColors.grid }}
+                  tickLine={false}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fontSize: 11, fill: chartColors.axisTick }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  contentStyle={chartColors.tooltipStyle}
+                  itemStyle={chartColors.tooltipItemStyle}
+                  labelStyle={chartColors.tooltipLabelStyle}
+                />
+                <Bar dataKey="count" name="Tickets" radius={[6, 6, 0, 0]} maxBarSize={44}>
+                  {data.urgencyDistribution.map((entry) => (
+                    <Cell
+                      key={entry.name}
+                      fill={URGENCY_COLORS[entry.name] || chartColors.mutedSlate}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Sentiment Distribution */}
+        <div className="tp-card p-5">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            Sentiment Distribution
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 mb-4">
+            Detected customer sentiment across inbound messages
+          </p>
+          <div className="h-60">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={data.sentimentDistribution}
+                  dataKey="count"
+                  nameKey="name"
+                  cx="50%"
+                  cy="45%"
+                  innerRadius={44}
+                  outerRadius={76}
+                  paddingAngle={2}
+                  stroke="none"
+                >
+                  {data.sentimentDistribution.map((entry) => (
+                    <Cell
+                      key={entry.name}
+                      fill={SENTIMENT_COLORS[entry.name] || chartColors.mutedSlate}
+                    />
+                  ))}
+                </Pie>
+                <Tooltip
+                  contentStyle={chartColors.tooltipStyle}
+                  itemStyle={chartColors.tooltipItemStyle}
+                  labelStyle={chartColors.tooltipLabelStyle}
+                />
+                <Legend wrapperStyle={{ fontSize: '12px', color: chartColors.legendText }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 2: SLA Performance & Ticket Resolution Rate + Volume Trend */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="tp-card p-5">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            SLA Performance Breakdown
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 mb-4">
+            Ticket counts by SLA compliance state and resolution progress
+          </p>
+          <div className="h-60">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={slaBreakdown}
+                layout="vertical"
+                margin={{ top: 4, right: 16, left: 12, bottom: 0 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke={chartColors.grid}
+                  horizontal={false}
+                />
+                <XAxis
+                  type="number"
+                  allowDecimals={false}
+                  tick={{ fontSize: 11, fill: chartColors.axisTick }}
+                  axisLine={{ stroke: chartColors.grid }}
+                  tickLine={false}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  width={92}
+                  tick={{ fontSize: 11, fill: chartColors.axisLabel }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  contentStyle={chartColors.tooltipStyle}
+                  itemStyle={chartColors.tooltipItemStyle}
+                  labelStyle={chartColors.tooltipLabelStyle}
+                />
+                <Bar dataKey="count" name="Tickets" radius={[0, 6, 6, 0]} maxBarSize={28}>
+                  {slaBreakdown.map((item) => (
+                    <Cell key={item.name} fill={item.color} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="tp-card p-5">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            Email Volume &amp; Duplicate Trend
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 mb-4">
+            Inbound messages processed vs. duplicate follow-ups merged automatically
+          </p>
+          <div className="h-60">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart
+                data={data.processingTrends}
+                margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: 11, fill: chartColors.axisTick }}
+                  axisLine={{ stroke: chartColors.grid }}
+                  tickLine={false}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fontSize: 11, fill: chartColors.axisTick }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  contentStyle={chartColors.tooltipStyle}
+                  itemStyle={chartColors.tooltipItemStyle}
+                  labelStyle={chartColors.tooltipLabelStyle}
+                />
+                <Legend wrapperStyle={{ fontSize: '12px', color: chartColors.legendText }} />
+                <Area
+                  type="monotone"
+                  dataKey="emails"
+                  name="Emails"
+                  stroke={chartColors.primaryBlue}
+                  fill={chartColors.primaryBlue}
+                  fillOpacity={0.14}
+                  strokeWidth={2}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="duplicates"
+                  name="Duplicates Merged"
+                  stroke={chartColors.accentOrange}
+                  fill={chartColors.accentOrange}
+                  fillOpacity={0.14}
+                  strokeWidth={2}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
       {/* Cross-Customer Issue Clustering */}
-      <section className="bg-zinc-950 border border-white/15 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-white/15 flex items-center justify-between gap-2">
+      <section className="tp-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-medium text-white flex items-center gap-2">
-              <Layers className="w-4 h-4 text-gray-300" />
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+              <Layers className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               Cross-Customer Issue Clusters (Recurring Bugs &amp; Emerging Outages)
             </h3>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Tickets from distinct customers automatically grouped using TF-IDF cosine similarity.
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Similar tickets from distinct customers automatically grouped using TF-IDF similarity.
             </p>
           </div>
-          <span className="font-mono text-xs text-gray-400 tabular-nums">
+          <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
             {data.issueClusters.length} cluster{data.issueClusters.length === 1 ? '' : 's'}
           </span>
         </div>
 
         {data.issueClusters.length === 0 ? (
-          <div className="p-6 text-xs text-gray-400 text-center">
-            No recurring cross-customer issue clusters detected yet. Load the sample dataset to see
-            grouped checkout and login crash patterns.
+          <div className="p-6 text-xs text-slate-500 dark:text-slate-400 text-center">
+            No recurring cross-customer issue clusters detected yet.
           </div>
         ) : (
-          <div className="divide-y divide-white/10">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {data.issueClusters.map((cluster) => (
               <div
                 key={cluster.clusterId}
                 className="px-5 py-4 flex flex-wrap items-center justify-between gap-4 text-xs"
               >
                 <div className="space-y-1 max-w-2xl">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono font-semibold text-white">{cluster.clusterId}</span>
-                    <span className="text-gray-500">·</span>
-                    <span className="text-gray-300 font-medium">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">
+                      {cluster.clusterId}
+                    </span>
+                    <span className="text-slate-300 dark:text-slate-600">·</span>
+                    <span className="text-slate-700 dark:text-slate-300 font-medium">
                       {categoryShortLabel(cluster.category)}
                     </span>
-                    <span className="text-gray-500">·</span>
-                    <span className={urgencyTextColor(cluster.highestUrgency)}>
-                      Peak Severity: {cluster.highestUrgency}
-                    </span>
+                    <PriorityBadge urgency={cluster.highestUrgency} />
                   </div>
-                  <div className="text-sm font-medium text-white">{cluster.title}</div>
-                  <div className="text-gray-400">
+                  <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                    {cluster.title}
+                  </div>
+                  <div className="text-slate-500 dark:text-slate-400">
                     Shared Terms:{' '}
-                    <span className="font-mono text-gray-300">{cluster.keywords.join(', ')}</span>
+                    <span className="font-mono text-slate-700 dark:text-slate-300">
+                      {cluster.keywords.join(', ')}
+                    </span>
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="font-mono text-sm font-semibold text-white tabular-nums">
+                  <div className="font-mono text-sm font-semibold text-slate-900 dark:text-white tabular-nums">
                     {cluster.affectedCustomers} distinct customers
                   </div>
-                  <div className="mt-1 flex flex-wrap justify-end gap-1.5">
+                  <div className="mt-1.5 flex flex-wrap justify-end gap-1.5">
                     {cluster.ticketCodes.map((code, idx) => {
                       const tid = cluster.ticketIds?.[idx];
                       return (
@@ -197,7 +470,7 @@ export function AnalyticsPage({ refreshTick = 0, onOpenTicket }: AnalyticsPagePr
                           key={code}
                           type="button"
                           onClick={() => tid && onOpenTicket(tid)}
-                          className="font-mono text-[11px] text-gray-200 border border-white/20 px-2 py-0.5 rounded hover:bg-white hover:text-black transition-colors cursor-pointer"
+                          className="font-mono text-[11px] text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-500/30 px-2 py-0.5 rounded-md hover:bg-blue-100 dark:hover:bg-blue-500/25 transition-colors cursor-pointer"
                         >
                           {code}
                         </button>
@@ -210,159 +483,6 @@ export function AnalyticsPage({ refreshTick = 0, onOpenTicket }: AnalyticsPagePr
           </div>
         )}
       </section>
-
-      {/* Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-zinc-950 border border-white/15 rounded-xl p-5">
-          <h3 className="text-sm font-medium text-white">Category &amp; Routing Breakdown</h3>
-          <p className="text-xs text-gray-400 mt-0.5 mb-4">
-            Support volume assigned to specialized operational queues
-          </p>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={data.routingBreakdown}
-                layout="vertical"
-                margin={{ top: 4, right: 16, left: 20, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" horizontal={false} />
-                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: '#A1A1AA' }} />
-                <YAxis
-                  type="category"
-                  dataKey="queue"
-                  width={150}
-                  tick={{ fontSize: 11, fill: '#D4D4D8' }}
-                />
-                <Tooltip contentStyle={TOOLTIP_STYLE} />
-                <Bar dataKey="count" name="Tickets" radius={[0, 6, 6, 0]}>
-                  {data.routingBreakdown.map((item, idx) => (
-                    <Cell key={item.queue} fill={COLORS[idx % COLORS.length]} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="bg-zinc-950 border border-white/15 rounded-xl p-5">
-          <h3 className="text-sm font-medium text-white">Volume &amp; Duplicate Trend</h3>
-          <p className="text-xs text-gray-400 mt-0.5 mb-4">
-            Chronological email ingestion vs. deduplicated ticket creation
-          </p>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
-                data={data.processingTrends}
-                margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#A1A1AA' }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#A1A1AA' }} />
-                <Tooltip contentStyle={TOOLTIP_STYLE} />
-                <Legend wrapperStyle={{ fontSize: '12px', color: '#D4D4D8' }} />
-                <Area
-                  type="monotone"
-                  dataKey="emails"
-                  name="Emails"
-                  stroke="#FFFFFF"
-                  fill="#FFFFFF"
-                  fillOpacity={0.12}
-                  strokeWidth={2}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="duplicates"
-                  name="Duplicates Merged"
-                  stroke="#22C55E"
-                  fill="#22C55E"
-                  fillOpacity={0.14}
-                  strokeWidth={2}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
-
-      {/* Distribution Summary Tables & Pie */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-zinc-950 border border-white/15 rounded-xl p-5">
-          <h3 className="text-sm font-medium text-white mb-3">Category Share</h3>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-white/10 text-gray-400">
-                <th className="py-2 text-left font-medium">Category</th>
-                <th className="py-2 text-right font-medium">Count</th>
-                <th className="py-2 text-right font-medium">Share</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/10">
-              {data.categoryDistribution.map((row) => (
-                <tr key={row.name}>
-                  <td className="py-2.5 text-gray-200 font-medium">{row.name}</td>
-                  <td className="py-2.5 text-right font-mono text-white tabular-nums">
-                    {row.count}
-                  </td>
-                  <td className="py-2.5 text-right font-mono text-gray-400 tabular-nums">
-                    {row.pct}%
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="bg-zinc-950 border border-white/15 rounded-xl p-5">
-          <h3 className="text-sm font-medium text-white mb-3">Urgency &amp; Status Share</h3>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-white/10 text-gray-400">
-                <th className="py-2 text-left font-medium">Urgency</th>
-                <th className="py-2 text-right font-medium">Tickets</th>
-                <th className="py-2 text-right font-medium">Share</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/10">
-              {data.urgencyDistribution.map((row) => (
-                <tr key={row.name}>
-                  <td className="py-2.5 text-gray-200 font-medium">{row.name}</td>
-                  <td className="py-2.5 text-right font-mono text-white tabular-nums">
-                    {row.count}
-                  </td>
-                  <td className="py-2.5 text-right font-mono text-gray-400 tabular-nums">
-                    {row.pct}%
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="bg-zinc-950 border border-white/15 rounded-xl p-5">
-          <h3 className="text-sm font-medium text-white mb-2">Sentiment Split</h3>
-          <div className="h-48">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={data.sentimentDistribution}
-                  dataKey="count"
-                  nameKey="name"
-                  cx="50%"
-                  cy="45%"
-                  innerRadius={38}
-                  outerRadius={66}
-                >
-                  <Cell fill="#22C55E" />
-                  <Cell fill="#A1A1AA" />
-                  <Cell fill="#EF4444" />
-                </Pie>
-                <Tooltip contentStyle={TOOLTIP_STYLE} />
-                <Legend wrapperStyle={{ fontSize: '12px', color: '#D4D4D8' }} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

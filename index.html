@@ -3,26 +3,40 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Smart Email Triage &amp; Action Board</title>
+    <title>TriagePulse AI – Smart Email Triage &amp; Action Board</title>
     <meta
       name="description"
-      content="Intelligent customer support email triage, NLP classification, context-aware threading, duplicate prevention, SLA monitoring, and action board platform."
+      content="TriagePulse AI — Smart Email Triage & Action Board System for automated customer support classification, urgency scoring, thread deduplication, and SLA monitoring."
     />
-    <meta property="og:title" content="Smart Email Triage & Action Board" />
+    <meta property="og:title" content="TriagePulse AI – Smart Email Triage & Action Board" />
     <meta
       property="og:description"
-      content="Intelligent customer support email triage, NLP classification, context-aware threading, duplicate prevention, SLA monitoring, and action board platform."
+      content="TriagePulse AI — Smart Email Triage & Action Board System for automated customer support classification, urgency scoring, thread deduplication, and SLA monitoring."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('triagepulse_theme');
+          if (saved === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+          } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.style.colorScheme = 'light';
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body class="bg-black text-white font-sans antialiased">
+  <body class="bg-[#f8fafc] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 font-sans antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

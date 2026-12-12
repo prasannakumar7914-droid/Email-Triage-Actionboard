@@ -6,29 +6,57 @@ import {
   categoryShortLabel,
   formatShortDateTime,
   formatSlaCountdown,
-  sentimentTextColor,
-  slaTextColor,
-  urgencyTextColor,
 } from '../lib/api.ts';
 import { CategoryIcon } from '../components/CategoryIcon.tsx';
+import { PriorityBadge, SentimentBadge, SlaBadge } from '../components/Badges.tsx';
 
 interface TicketsPageProps {
   refreshTick?: number;
   initialSearch?: string;
+  initialCategory?: string;
   onOpenTicket: (ticketId: number) => void;
   onDataChanged: () => void;
 }
 
-const BOARD_COLUMNS: Array<{ status: TicketStatus; title: string; subtitle: string }> = [
-  { status: 'NEW', title: 'New', subtitle: 'Freshly triaged inbound tickets' },
-  { status: 'DRAFT READY', title: 'Draft Ready', subtitle: 'Reply drafted for operator review' },
-  { status: 'TICKET CREATED', title: 'Ticket Created', subtitle: 'Active engineering / billing work' },
-  { status: 'RESOLVED', title: 'Resolved', subtitle: 'Completed customer resolutions' },
+const BOARD_COLUMNS: Array<{
+  status: TicketStatus;
+  title: string;
+  subtitle: string;
+  accentDot: string;
+}> = [
+  {
+    status: 'NEW',
+    title: 'New',
+    subtitle: 'Freshly triaged inbound tickets',
+    accentDot: 'text-blue-600 dark:text-blue-400',
+  },
+  {
+    status: 'DRAFT READY',
+    title: 'Draft Ready',
+    subtitle: 'Reply drafted for operator review',
+    accentDot: 'text-orange-600 dark:text-orange-400',
+  },
+  {
+    status: 'TICKET CREATED',
+    title: 'Ticket Created',
+    subtitle: 'Active engineering / billing work',
+    accentDot: 'text-sky-600 dark:text-sky-400',
+  },
+  {
+    status: 'RESOLVED',
+    title: 'Resolved',
+    subtitle: 'Completed customer resolutions',
+    accentDot: 'text-emerald-600 dark:text-emerald-400',
+  },
 ];
+
+const SELECT_CLASS =
+  'px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500';
 
 export function TicketsPage({
   refreshTick = 0,
   initialSearch = '',
+  initialCategory = 'ALL',
   onOpenTicket,
   onDataChanged,
 }: TicketsPageProps) {
@@ -36,7 +64,7 @@ export function TicketsPage({
   const [tickets, setTickets] = useState<TicketRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState(initialSearch);
-  const [category, setCategory] = useState('ALL');
+  const [category, setCategory] = useState(initialCategory);
   const [urgency, setUrgency] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [sort, setSort] = useState('priority');
@@ -69,6 +97,10 @@ export function TicketsPage({
   }, [initialSearch]);
 
   useEffect(() => {
+    setCategory(initialCategory || 'ALL');
+  }, [initialCategory]);
+
+  useEffect(() => {
     loadTickets();
   }, [category, urgency, statusFilter, sort, refreshTick]);
 
@@ -99,21 +131,23 @@ export function TicketsPage({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-medium tracking-tight text-white">
+          <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
             Action Board &amp; Ticket Management
           </h2>
-          <p className="text-sm text-gray-300 mt-0.5">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             Track and move customer issues across New, Draft Ready, Ticket Created, and Resolved
             stages.
           </p>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-white/5 border border-white/15 rounded-lg">
+        <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl">
           <button
             type="button"
             onClick={() => setViewMode('board')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-              viewMode === 'board' ? 'bg-white text-black' : 'text-gray-300 hover:text-white'
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+              viewMode === 'board'
+                ? 'bg-blue-600 text-white'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <Kanban className="w-3.5 h-3.5" />
@@ -122,8 +156,10 @@ export function TicketsPage({
           <button
             type="button"
             onClick={() => setViewMode('table')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-              viewMode === 'table' ? 'bg-white text-black' : 'text-gray-300 hover:text-white'
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+              viewMode === 'table'
+                ? 'bg-blue-600 text-white'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <List className="w-3.5 h-3.5" />
@@ -133,7 +169,7 @@ export function TicketsPage({
       </div>
 
       {/* Filter & Search Toolbar */}
-      <div className="bg-zinc-950 border border-white/15 rounded-xl p-3.5 flex flex-wrap items-center gap-3">
+      <div className="tp-card p-3.5 flex flex-wrap items-center gap-3">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -141,21 +177,17 @@ export function TicketsPage({
           }}
           className="relative flex-1 min-w-[220px]"
         >
-          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by ticket ID, customer, subject, order ID..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs bg-zinc-900 border border-white/20 rounded-lg text-white placeholder:text-gray-500 focus:outline-none focus:border-white"
+            className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
           />
         </form>
 
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className="px-3 py-1.5 text-xs bg-zinc-900 border border-white/20 rounded-lg text-white"
-        >
+        <select value={category} onChange={(e) => setCategory(e.target.value)} className={SELECT_CLASS}>
           <option value="ALL">All Categories</option>
           <option value="BUG REPORT">Bug Report</option>
           <option value="REFUND REQUEST">Refund Request</option>
@@ -163,11 +195,7 @@ export function TicketsPage({
           <option value="SPAM">Spam</option>
         </select>
 
-        <select
-          value={urgency}
-          onChange={(e) => setUrgency(e.target.value)}
-          className="px-3 py-1.5 text-xs bg-zinc-900 border border-white/20 rounded-lg text-white"
-        >
+        <select value={urgency} onChange={(e) => setUrgency(e.target.value)} className={SELECT_CLASS}>
           <option value="ALL">All Urgencies</option>
           <option value="CRITICAL">Critical</option>
           <option value="HIGH">High</option>
@@ -178,7 +206,7 @@ export function TicketsPage({
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-1.5 text-xs bg-zinc-900 border border-white/20 rounded-lg text-white"
+          className={SELECT_CLASS}
         >
           <option value="ALL">All Statuses</option>
           <option value="NEW">New</option>
@@ -187,11 +215,7 @@ export function TicketsPage({
           <option value="RESOLVED">Resolved</option>
         </select>
 
-        <select
-          value={sort}
-          onChange={(e) => setSort(e.target.value)}
-          className="px-3 py-1.5 text-xs bg-zinc-900 border border-white/20 rounded-lg text-white"
-        >
+        <select value={sort} onChange={(e) => setSort(e.target.value)} className={SELECT_CLASS}>
           <option value="priority">Sort: Priority &amp; SLA</option>
           <option value="sla">Sort: Earliest SLA Deadline</option>
           <option value="newest">Sort: Newest Created</option>
@@ -201,7 +225,7 @@ export function TicketsPage({
         <button
           type="button"
           onClick={() => loadTickets()}
-          className="px-3.5 py-1.5 text-xs font-medium text-black bg-white hover:bg-gray-100 rounded-lg cursor-pointer"
+          className="px-3.5 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-500 rounded-lg cursor-pointer"
         >
           Apply
         </button>
@@ -234,25 +258,29 @@ export function TicketsPage({
                     handleStatusMove(ticketId, col.status);
                   }
                 }}
-                className={`bg-zinc-950/70 border rounded-xl flex flex-col max-h-[760px] transition-colors ${
-                  isDropTarget ? 'border-white bg-white/[0.04]' : 'border-white/15'
+                className={`rounded-2xl border flex flex-col max-h-[760px] transition-colors ${
+                  isDropTarget
+                    ? 'border-blue-500 bg-blue-50/50 dark:bg-blue-500/10'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-100/50 dark:bg-slate-900/50'
                 }`}
               >
-                <div className="px-4 py-3 border-b border-white/15 flex items-center justify-between gap-2 bg-zinc-950 rounded-t-xl">
+                <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 bg-white dark:bg-[#111827] rounded-t-2xl">
                   <div>
-                    <h3 className="text-sm font-medium text-white">{col.title}</h3>
-                    <p className="text-[11px] text-gray-400">{col.subtitle}</p>
+                    <h3 className={`text-sm font-semibold ${col.accentDot}`}>{col.title}</h3>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">{col.subtitle}</p>
                   </div>
-                  <span className="font-mono text-xs font-semibold text-gray-300 tabular-nums">
+                  <span className="font-mono text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md tabular-nums">
                     {colTickets.length}
                   </span>
                 </div>
 
                 <div className="p-2.5 space-y-2.5 overflow-y-auto flex-1">
                   {loading ? (
-                    <div className="p-4 text-xs text-gray-400 text-center">Loading...</div>
+                    <div className="p-4 text-xs text-slate-500 dark:text-slate-400 text-center">
+                      Loading...
+                    </div>
                   ) : colTickets.length === 0 ? (
-                    <div className="p-6 text-xs text-gray-500 text-center">
+                    <div className="p-6 text-xs text-slate-500 dark:text-slate-400 text-center">
                       Drop ticket here or move from previous stage
                     </div>
                   ) : (
@@ -271,58 +299,52 @@ export function TicketsPage({
                             setDraggingId(null);
                             setDragOverStatus(null);
                           }}
-                          className={`bg-black border border-white/15 rounded-lg p-3.5 hover:border-white/35 transition-colors flex flex-col gap-2 cursor-grab active:cursor-grabbing ${
+                          className={`bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-2xs hover:border-blue-300 dark:hover:border-blue-500/50 transition-colors flex flex-col gap-2 cursor-grab active:cursor-grabbing ${
                             draggingId === t.id ? 'opacity-50' : ''
+                          } ${
+                            t.urgency === 'CRITICAL'
+                              ? 'ring-1 ring-red-200 dark:ring-red-500/40'
+                              : ''
                           }`}
                         >
                           <div
-                            className="cursor-pointer space-y-1.5"
+                            className="cursor-pointer space-y-2"
                             onClick={() => onOpenTicket(t.id)}
                           >
                             <div className="flex items-center justify-between gap-2 text-[11px]">
-                              <span className="font-mono font-semibold text-white">
+                              <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">
                                 {t.ticketCode}
                               </span>
-                              <span
-                                className={`font-mono tabular-nums ${urgencyTextColor(t.urgency)}`}
-                              >
-                                {t.urgency} · {t.priorityScore}
-                              </span>
+                              <PriorityBadge urgency={t.urgency} />
                             </div>
 
-                            <h4 className="text-xs font-medium text-white line-clamp-2 leading-snug">
+                            <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">
                               {t.subject}
                             </h4>
 
-                            <div className="text-[11px] text-gray-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                              <span className="font-medium text-gray-200">{t.customerName}</span>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                              <span className="font-medium text-slate-700 dark:text-slate-300">
+                                {t.customerName}
+                              </span>
                               <span>·</span>
                               <span className="inline-flex items-center gap-1">
                                 <CategoryIcon category={t.category} className="w-3 h-3" />
-                                {categoryShortLabel(t.category)} ({t.confidence}%)
+                                {categoryShortLabel(t.category)}
                               </span>
-                              <span>·</span>
-                              <span className={sentimentTextColor(t.sentiment)}>{t.sentiment}</span>
                             </div>
 
-                            {t.reasoningTags[0] && (
-                              <div className="text-[11px] text-gray-500 truncate">
-                                Signal: {t.reasoningTags[0]}
-                              </div>
-                            )}
-
                             {t.emailCount > 1 && (
-                              <div className="text-[11px] text-gray-300 flex items-center gap-1">
-                                <Mail className="w-3 h-3" />
+                              <div className="text-[11px] text-blue-700 dark:text-blue-300 bg-blue-50/80 dark:bg-blue-500/15 px-2 py-1 rounded-md flex items-center gap-1">
+                                <Mail className="w-3 h-3 shrink-0" />
                                 <span>
                                   {t.emailCount} emails in thread ({t.duplicateCount} merged)
                                 </span>
                               </div>
                             )}
 
-                            <div className="pt-1.5 border-t border-white/10 flex items-center justify-between text-[11px]">
-                              <span className={slaTextColor(t.slaStatus)}>{t.slaStatus}</span>
-                              <span className="font-mono text-gray-400 tabular-nums">
+                            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px]">
+                              <SlaBadge status={t.slaStatus} />
+                              <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                                 {formatSlaCountdown(t.slaDeadline, t.status, nowMs)}
                               </span>
                             </div>
@@ -332,7 +354,7 @@ export function TicketsPage({
                             <button
                               type="button"
                               onClick={() => onOpenTicket(t.id)}
-                              className="text-[11px] font-medium text-gray-400 hover:text-white cursor-pointer"
+                              className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
                             >
                               Open Details
                             </button>
@@ -341,7 +363,7 @@ export function TicketsPage({
                                 type="button"
                                 disabled={movingId === t.id}
                                 onClick={() => handleStatusMove(t.id, nextSt)}
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-white hover:text-gray-300 disabled:opacity-50 cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 disabled:opacity-50 cursor-pointer"
                               >
                                 Move to{' '}
                                 {nextSt === 'TICKET CREATED'
@@ -363,32 +385,38 @@ export function TicketsPage({
           })}
         </div>
       ) : (
-        <div className="bg-zinc-950 border border-white/15 rounded-xl overflow-hidden">
+        <div className="tp-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/10 bg-white/[0.02] text-xs font-medium text-gray-400">
+                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50 text-xs font-medium text-slate-500 dark:text-slate-400">
                   <th className="py-2.5 px-4">Ticket ID</th>
                   <th className="py-2.5 px-3">Customer</th>
                   <th className="py-2.5 px-3">Subject</th>
                   <th className="py-2.5 px-3">Category</th>
                   <th className="py-2.5 px-3">Sentiment</th>
-                  <th className="py-2.5 px-3">Urgency / Score</th>
-                  <th className="py-2.5 px-3">SLA Countdown</th>
-                  <th className="py-2.5 px-3">Status</th>
+                  <th className="py-2.5 px-3">Priority / Score</th>
+                  <th className="py-2.5 px-3">SLA Status</th>
+                  <th className="py-2.5 px-3">Workflow Status</th>
                   <th className="py-2.5 px-4 text-right">Created</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/10 text-xs">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
                 {loading ? (
                   <tr>
-                    <td colSpan={9} className="py-10 text-center text-gray-400">
+                    <td
+                      colSpan={9}
+                      className="py-10 text-center text-slate-500 dark:text-slate-400"
+                    >
                       Loading tickets...
                     </td>
                   </tr>
                 ) : tickets.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="py-10 text-center text-gray-400">
+                    <td
+                      colSpan={9}
+                      className="py-10 text-center text-slate-500 dark:text-slate-400"
+                    >
                       No tickets match the current filters.
                     </td>
                   </tr>
@@ -397,40 +425,48 @@ export function TicketsPage({
                     <tr
                       key={t.id}
                       onClick={() => onOpenTicket(t.id)}
-                      className="hover:bg-white/5 cursor-pointer transition-colors"
+                      className="hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors"
                     >
-                      <td className="py-3 px-4 font-mono font-semibold text-white whitespace-nowrap">
+                      <td className="py-3 px-4 font-mono font-semibold text-blue-600 dark:text-blue-400 whitespace-nowrap">
                         {t.ticketCode}
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap">
-                        <div className="font-medium text-white">{t.customerName}</div>
-                        <div className="font-mono text-[11px] text-gray-400">{t.orderId}</div>
+                        <div className="font-medium text-slate-900 dark:text-slate-100">
+                          {t.customerName}
+                        </div>
+                        <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                          {t.orderId}
+                        </div>
                       </td>
                       <td className="py-3 px-3 max-w-xs">
-                        <div className="font-medium text-white truncate">{t.subject}</div>
-                        <div className="text-[11px] text-gray-400">
+                        <div className="font-medium text-slate-900 dark:text-slate-100 truncate">
+                          {t.subject}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
                           {t.emailCount} email{t.emailCount === 1 ? '' : 's'}
                           {t.duplicateCount > 0 ? ` · ${t.duplicateCount} dup prevented` : ''}
                         </div>
                       </td>
-                      <td className="py-3 px-3 whitespace-nowrap text-gray-300">
+                      <td className="py-3 px-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
                         <span className="inline-flex items-center gap-1.5">
                           <CategoryIcon category={t.category} />
                           {categoryShortLabel(t.category)}
                         </span>
                       </td>
-                      <td className={`py-3 px-3 whitespace-nowrap ${sentimentTextColor(t.sentiment)}`}>
-                        {t.sentiment}
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <SentimentBadge sentiment={t.sentiment} />
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap">
-                        <span className={urgencyTextColor(t.urgency)}>{t.urgency}</span>
-                        <span className="font-mono text-gray-400 ml-1.5 tabular-nums">
-                          ({t.priorityScore})
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <PriorityBadge urgency={t.urgency} />
+                          <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                            {t.priorityScore}
+                          </span>
+                        </div>
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap">
-                        <div className={slaTextColor(t.slaStatus)}>{t.slaStatus}</div>
-                        <div className="font-mono text-[11px] text-gray-400 tabular-nums">
+                        <SlaBadge status={t.slaStatus} />
+                        <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
                           {formatSlaCountdown(t.slaDeadline, t.status, nowMs)}
                         </div>
                       </td>
@@ -445,7 +481,7 @@ export function TicketsPage({
                           onChange={(e) =>
                             handleStatusMove(t.id, e.target.value as TicketStatus)
                           }
-                          className="px-2 py-1 text-xs bg-zinc-900 border border-white/20 rounded text-white font-medium"
+                          className="px-2 py-1 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 font-medium"
                         >
                           <option value="NEW">NEW</option>
                           <option value="DRAFT READY">DRAFT READY</option>
@@ -453,7 +489,7 @@ export function TicketsPage({
                           <option value="RESOLVED">RESOLVED</option>
                         </select>
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-gray-400 whitespace-nowrap tabular-nums">
+                      <td className="py-3 px-4 text-right font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap tabular-nums">
                         {formatShortDateTime(t.createdAt)}
                       </td>
                     </tr>

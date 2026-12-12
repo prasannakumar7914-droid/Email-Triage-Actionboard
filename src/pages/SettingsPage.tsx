@@ -7,6 +7,9 @@ interface SettingsPageProps {
   onDataChanged: () => void;
 }
 
+const INPUT_CLASS =
+  'px-2.5 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-colors';
+
 export function SettingsPage({ onDataChanged }: SettingsPageProps) {
   const [settings, setSettings] = useState<ApplicationSettings>({
     autoMergeThreshold: 0.32,
@@ -122,50 +125,51 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
   };
 
   if (loading) {
-    return <div className="p-8 text-sm text-gray-400">Loading settings...</div>;
+    return (
+      <div className="p-8 text-sm text-slate-500 dark:text-slate-400">Loading settings...</div>
+    );
   }
 
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
-        <h2 className="text-xl font-medium tracking-tight text-white">
+        <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
           System Settings, SLA Policies &amp; NLP Thresholds
         </h2>
-        <p className="text-sm text-gray-300 mt-0.5">
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
           Configure resolution deadlines, thread similarity thresholds, escalation behavior, and
           demonstration dataset controls.
         </p>
       </div>
 
       {message && (
-        <div className="p-3.5 bg-emerald-950/50 border border-emerald-500/30 rounded-lg text-xs font-medium text-emerald-300 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+        <div className="p-3.5 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl text-xs font-medium text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>{message}</span>
         </div>
       )}
       {error && (
-        <div className="p-3.5 bg-red-950/60 border border-red-500/30 rounded-lg text-xs font-medium text-red-300 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+        <div className="p-3.5 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-xl text-xs font-medium text-red-700 dark:text-red-300 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {/* 1. SLA Deadline Configuration */}
-      <form
-        onSubmit={handleSaveSla}
-        className="bg-zinc-950 border border-white/15 rounded-xl overflow-hidden"
-      >
-        <div className="px-5 py-4 border-b border-white/15 flex items-center justify-between gap-4">
+      <form onSubmit={handleSaveSla} className="tp-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h3 className="text-sm font-medium text-white">SLA Deadline Configuration</h3>
-            <p className="text-xs text-gray-400 mt-0.5">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              SLA Deadline Configuration
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Changes immediately recalculate deadlines and statuses for all unresolved tickets.
             </p>
           </div>
           <button
             type="submit"
             disabled={savingSla}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-black bg-white hover:bg-gray-100 rounded-lg disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-500 rounded-xl disabled:opacity-50 cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" />
             {savingSla ? 'Saving...' : 'Save SLA Rules'}
@@ -175,7 +179,7 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-white/10 bg-white/[0.02] text-gray-400 font-medium">
+              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 font-medium">
                 <th className="py-2.5 px-5">Rule Policy</th>
                 <th className="py-2.5 px-3">Category / Scope</th>
                 <th className="py-2.5 px-3">SLA Duration (Hours)</th>
@@ -183,11 +187,13 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
                 <th className="py-2.5 px-5 text-right">Auto-Escalate</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/10">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
               {slaConfigs.map((cfg, idx) => (
                 <tr key={cfg.ruleKey}>
-                  <td className="py-3 px-5 font-medium text-white">{cfg.label}</td>
-                  <td className="py-3 px-3 text-gray-300">
+                  <td className="py-3 px-5 font-medium text-slate-900 dark:text-slate-100">
+                    {cfg.label}
+                  </td>
+                  <td className="py-3 px-3 text-slate-600 dark:text-slate-300">
                     {cfg.category}{' '}
                     {cfg.urgencyFilter !== 'ANY' ? `(${cfg.urgencyFilter} only)` : '(All levels)'}
                   </td>
@@ -202,11 +208,11 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
                         const val = Number(e.target.value);
                         setSlaConfigs((prev) =>
                           prev.map((item, i) =>
-                            i === idx ? { ...item, durationHours: val } : item
-                          )
+                            i === idx ? { ...item, durationHours: val } : item,
+                          ),
                         );
                       }}
-                      className="w-24 px-2.5 py-1.5 font-mono bg-zinc-900 border border-white/20 rounded-md text-white"
+                      className={`w-24 font-mono tabular-nums ${INPUT_CLASS}`}
                     />
                   </td>
                   <td className="py-3 px-3">
@@ -219,11 +225,11 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
                         const val = Number(e.target.value);
                         setSlaConfigs((prev) =>
                           prev.map((item, i) =>
-                            i === idx ? { ...item, warningThresholdPct: val } : item
-                          )
+                            i === idx ? { ...item, warningThresholdPct: val } : item,
+                          ),
                         );
                       }}
-                      className="w-20 px-2.5 py-1.5 font-mono bg-zinc-900 border border-white/20 rounded-md text-white"
+                      className={`w-20 font-mono tabular-nums ${INPUT_CLASS}`}
                     />
                   </td>
                   <td className="py-3 px-5 text-right">
@@ -234,11 +240,11 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
                         const checked = e.target.checked;
                         setSlaConfigs((prev) =>
                           prev.map((item, i) =>
-                            i === idx ? { ...item, autoEscalate: checked } : item
-                          )
+                            i === idx ? { ...item, autoEscalate: checked } : item,
+                          ),
                         );
                       }}
-                      className="rounded border-white/30 bg-zinc-900 accent-white"
+                      className="rounded border-slate-300 dark:border-slate-600 accent-blue-600 cursor-pointer"
                     />
                   </td>
                 </tr>
@@ -249,23 +255,20 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
       </form>
 
       {/* 2. Threading Similarity & Routing Rules */}
-      <form
-        onSubmit={handleSaveSettings}
-        className="bg-zinc-950 border border-white/15 rounded-xl p-5 space-y-5"
-      >
-        <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-4">
+      <form onSubmit={handleSaveSettings} className="tp-card p-5 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
-            <h3 className="text-sm font-medium text-white">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
               NLP Similarity Thresholds &amp; Routing Automation
             </h3>
-            <p className="text-xs text-gray-400 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Control when follow-up emails auto-merge vs. route to manual review.
             </p>
           </div>
           <button
             type="submit"
             disabled={savingSettings}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-black bg-white hover:bg-gray-100 rounded-lg disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-500 rounded-xl disabled:opacity-50 cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" />
             {savingSettings ? 'Saving...' : 'Save Thresholds'}
@@ -274,8 +277,12 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
           <div>
-            <label className="block font-medium text-white mb-1">
-              Auto-Merge Similarity Threshold ({Math.round(settings.autoMergeThreshold * 100)}%)
+            <label className="block font-medium text-slate-900 dark:text-slate-100 mb-1.5">
+              Auto-Merge Similarity Threshold (
+              <span className="font-mono text-blue-600 dark:text-blue-400">
+                {Math.round(settings.autoMergeThreshold * 100)}%
+              </span>
+              )
             </label>
             <input
               type="range"
@@ -286,17 +293,21 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
               onChange={(e) =>
                 setSettings({ ...settings, autoMergeThreshold: Number(e.target.value) })
               }
-              className="w-full accent-white"
+              className="w-full accent-blue-600"
             />
-            <p className="text-gray-400 mt-1">
+            <p className="text-slate-500 dark:text-slate-400 mt-1">
               Emails scoring at or above this similarity automatically merge into the existing
               ticket.
             </p>
           </div>
 
           <div>
-            <label className="block font-medium text-white mb-1">
-              Manual Review Threshold ({Math.round(settings.manualReviewThreshold * 100)}%)
+            <label className="block font-medium text-slate-900 dark:text-slate-100 mb-1.5">
+              Manual Review Threshold (
+              <span className="font-mono text-orange-600 dark:text-orange-400">
+                {Math.round(settings.manualReviewThreshold * 100)}%
+              </span>
+              )
             </label>
             <input
               type="range"
@@ -307,16 +318,20 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
               onChange={(e) =>
                 setSettings({ ...settings, manualReviewThreshold: Number(e.target.value) })
               }
-              className="w-full accent-white"
+              className="w-full accent-orange-500"
             />
-            <p className="text-gray-400 mt-1">
+            <p className="text-slate-500 dark:text-slate-400 mt-1">
               Scores between Manual Review and Auto-Merge are flagged for operator confirmation.
             </p>
           </div>
 
           <div>
-            <label className="block font-medium text-white mb-1">
-              Low-Confidence Review Cutoff ({settings.lowConfidenceThreshold}%)
+            <label className="block font-medium text-slate-900 dark:text-slate-100 mb-1.5">
+              Low-Confidence Review Cutoff (
+              <span className="font-mono text-blue-600 dark:text-blue-400">
+                {settings.lowConfidenceThreshold}%
+              </span>
+              )
             </label>
             <input
               type="range"
@@ -327,17 +342,17 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
               onChange={(e) =>
                 setSettings({ ...settings, lowConfidenceThreshold: Number(e.target.value) })
               }
-              className="w-full accent-white"
+              className="w-full accent-blue-600"
             />
-            <p className="text-gray-400 mt-1">
+            <p className="text-slate-500 dark:text-slate-400 mt-1">
               Classifications below this confidence display a Manual Review Recommended notice.
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-white/10 text-xs">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs">
           <div>
-            <label className="block font-medium text-white mb-1">
+            <label className="block font-medium text-slate-900 dark:text-slate-100 mb-1">
               High-Value Refund Threshold (USD $)
             </label>
             <input
@@ -349,47 +364,43 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
               onChange={(e) =>
                 setSettings({ ...settings, highValueRefundThreshold: Number(e.target.value) })
               }
-              className="w-full px-3 py-1.5 font-mono bg-zinc-900 border border-white/20 rounded-md text-white focus:outline-none focus:border-white"
+              className={`w-full font-mono ${INPUT_CLASS}`}
             />
-            <p className="text-gray-400 mt-1">
-              Refunds at or above this amount (USD or INR equivalent) route to senior review.
+            <p className="text-slate-500 dark:text-slate-400 mt-1">
+              Refunds at or above this amount route to senior review.
             </p>
           </div>
           <div>
-            <label className="block font-medium text-white mb-1">
+            <label className="block font-medium text-slate-900 dark:text-slate-100 mb-1">
               High-Value Refund Target Queue
             </label>
             <input
               type="text"
               value={settings.highValueRefundQueue}
-              onChange={(e) =>
-                setSettings({ ...settings, highValueRefundQueue: e.target.value })
-              }
-              className="w-full px-3 py-1.5 bg-zinc-900 border border-white/20 rounded-md text-white focus:outline-none focus:border-white"
+              onChange={(e) => setSettings({ ...settings, highValueRefundQueue: e.target.value })}
+              className={`w-full ${INPUT_CLASS}`}
             />
-            <p className="text-gray-400 mt-1">
+            <p className="text-slate-500 dark:text-slate-400 mt-1">
               Queue assigned to high-value, double-charge, or critical refund tickets.
             </p>
           </div>
           <div>
-            <label className="block font-medium text-white mb-1">
+            <label className="block font-medium text-slate-900 dark:text-slate-100 mb-1">
               Critical Bug Target Queue
             </label>
             <input
               type="text"
               value={settings.criticalBugQueue}
-              onChange={(e) =>
-                setSettings({ ...settings, criticalBugQueue: e.target.value })
-              }
-              className="w-full px-3 py-1.5 bg-zinc-900 border border-white/20 rounded-md text-white focus:outline-none focus:border-white"
+              onChange={(e) => setSettings({ ...settings, criticalBugQueue: e.target.value })}
+              className={`w-full ${INPUT_CLASS}`}
             />
-            <p className="text-gray-400 mt-1">
+            <p className="text-slate-500 dark:text-slate-400 mt-1">
               Queue assigned when a bug report is Critical or escalates to Critical.
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-white/10 text-xs">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs">
           <label className="flex items-start gap-3 cursor-pointer">
             <input
               type="checkbox"
@@ -397,13 +408,13 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
               onChange={(e) =>
                 setSettings({ ...settings, highValueRefundRouting: e.target.checked })
               }
-              className="mt-0.5 rounded border-white/30 bg-zinc-900 accent-white"
+              className="mt-0.5 rounded border-slate-300 dark:border-slate-600 accent-blue-600"
             />
             <span>
-              <strong className="text-white block">
+              <strong className="text-slate-900 dark:text-slate-100 block">
                 Senior Review Routing for High-Value Refunds
               </strong>
-              <span className="text-gray-400">
+              <span className="text-slate-500 dark:text-slate-400">
                 Route refunds above ${settings.highValueRefundThreshold}, double charges, and
                 critical billing disputes to {settings.highValueRefundQueue}.
               </span>
@@ -417,13 +428,13 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
               onChange={(e) =>
                 setSettings({ ...settings, autoEscalateApproaching: e.target.checked })
               }
-              className="mt-0.5 rounded border-white/30 bg-zinc-900 accent-white"
+              className="mt-0.5 rounded border-slate-300 dark:border-slate-600 accent-blue-600"
             />
             <span>
-              <strong className="text-white block">
+              <strong className="text-slate-900 dark:text-slate-100 block">
                 Auto-Escalate Approaching SLA Breaches
               </strong>
-              <span className="text-gray-400">
+              <span className="text-slate-500 dark:text-slate-400">
                 Automatically boost ticket priority and re-route when SLA elapsed time crosses the
                 warning threshold (e.g., 80%).
               </span>
@@ -437,11 +448,13 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
               onChange={(e) =>
                 setSettings({ ...settings, autoEscalationEnabled: e.target.checked })
               }
-              className="mt-0.5 rounded border-white/30 bg-zinc-900 accent-white"
+              className="mt-0.5 rounded border-slate-300 dark:border-slate-600 accent-blue-600"
             />
             <span>
-              <strong className="text-white block">Automatic Overdue SLA Escalation</strong>
-              <span className="text-gray-400">
+              <strong className="text-slate-900 dark:text-slate-100 block">
+                Automatic Overdue SLA Escalation
+              </strong>
+              <span className="text-slate-500 dark:text-slate-400">
                 Automatically raise ticket urgency and log an escalation alert whenever an SLA
                 deadline passes.
               </span>
@@ -451,14 +464,14 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
       </form>
 
       {/* 3. Demonstration & Database Controls */}
-      <section className="bg-zinc-950 border border-white/15 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+      <section className="tp-card p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="text-sm font-medium text-white">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
             Demonstration &amp; SQLite Database Controls
           </h3>
-          <p className="text-xs text-gray-400 mt-0.5">
-            Reset transactional records before a live judge presentation or reload the 55-email
-            synthetic dataset.
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Reset transactional records before a live presentation or reload the 55-email synthetic
+            dataset.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -466,7 +479,7 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
             type="button"
             disabled={loadingSamples}
             onClick={handleReloadSamples}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white liquid-glass border border-white/20 rounded-lg hover:bg-white hover:text-black transition-colors disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors disabled:opacity-50 cursor-pointer"
           >
             <Database className="w-3.5 h-3.5" />
             {loadingSamples ? 'Loading...' : 'Load Sample Inbox'}
@@ -476,7 +489,7 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-red-300 border border-red-400/30 bg-red-950/40 rounded-lg hover:bg-red-950/80 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-red-700 dark:text-red-300 border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/15 rounded-xl hover:bg-red-100 dark:hover:bg-red-500/25 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Reset Database
@@ -487,14 +500,14 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
                 type="button"
                 disabled={resetting}
                 onClick={handleResetDb}
-                className="px-3.5 py-2 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg disabled:opacity-50 cursor-pointer"
+                className="px-3.5 py-2 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-xl disabled:opacity-50 cursor-pointer"
               >
                 {resetting ? 'Clearing...' : 'Confirm Clear All Records'}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
-                className="px-3 py-2 text-xs font-medium text-gray-300 hover:bg-white/10 rounded-lg cursor-pointer"
+                className="px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
               >
                 Cancel
               </button>
