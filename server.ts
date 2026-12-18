@@ -1,9 +1,11 @@
-import express from 'express';
+﻿import express from 'express';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { getDb, resetDbInstance } from './server/db.ts';
 import { createApiRouter } from './server/routes.ts';
+import { createAuthAndAdminRouter } from './server/authAndAdminRouter.ts';
+import { createExtensionsRouter } from './server/extensionsRouter.ts';
 
 function readCliArg(flag: string): string | undefined {
   const idx = process.argv.indexOf(flag);
@@ -33,6 +35,8 @@ async function startServer(): Promise<void> {
 
   // Mount REST API routes
   app.use('/api', createApiRouter());
+  app.use('/api', createAuthAndAdminRouter());
+  app.use('/api', createExtensionsRouter());
 
   // Health endpoint
   app.get('/health', (_req, res) => {
@@ -100,3 +104,5 @@ startServer().catch((err) => {
   console.error('Failed to start server:', err);
   process.exit(1);
 });
+
+
